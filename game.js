@@ -1058,5 +1058,45 @@
       document.getElementById('gameover-reason').textContent = reason;
       this.setState('gameover');
     }
+
+    updateHUD() {
+      const mappedCount = this.level.heatSources.filter((h) => h.discovered).length;
+      const totalHeat = this.level.heatSources.length;
+      const lockedCount = this.level.rings.filter((r) => r.locked).length;
+      const totalRings = this.level.rings.length;
+
+      this.hud.level.textContent = `${this.currentLevelNum} / 2`;
+      this.hud.healthText.textContent = `${this.player.health}%`;
+      this.hud.healthBar.style.width = `${this.player.health}%`;
+      this.hud.healthBar.style.background =
+        this.player.health > 50
+          ? 'linear-gradient(90deg, #32c97a, #65f2a8)'
+          : this.player.health > 25
+          ? 'linear-gradient(90deg, #e0a030, #ffd166)'
+          : 'linear-gradient(90deg, #d9384a, #ff6b7a)';
+
+      this.hud.score.textContent = this.score;
+      this.hud.heat.textContent = `${mappedCount} / ${totalHeat}`;
+      this.hud.momentumText.textContent = `${Math.round(this.crankMomentum)}%`;
+      this.hud.momentumBar.style.width = `${this.crankMomentum}%`;
+
+      this.hud.windText.textContent = `${this.windPhase} ${Math.round(this.windStrength * 100)}%`;
+      this.hud.windBar.style.width = `${Math.round(this.windStrength * 100)}%`;
+      this.hud.windBar.style.background =
+        this.windPhase === 'LULL'
+          ? 'linear-gradient(90deg, #64748b, #94a3b8)'
+          : 'linear-gradient(90deg, #27a7d8, #5ef0ff)';
+
+      this.hud.rings.textContent = `${lockedCount} / ${totalRings}`;
+
+      if (this.level.timerLimit !== null) {
+        this.hud.timerBox.classList.remove('hidden');
+        const secs = Math.ceil(this.stageTimer);
+        this.hud.timer.textContent = `${secs}s`;
+        this.hud.timer.classList.toggle('urgent', secs <= 20);
+      } else {
+        this.hud.timerBox.classList.add('hidden');
+      }
+    }
   }
 })();
