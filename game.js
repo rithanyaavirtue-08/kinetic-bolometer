@@ -702,5 +702,104 @@
         }
       }
     }
+
+    updatePlayer(dt) {
+      const p = this.player;
+      if (p.invulnTimer > 0) p.invulnTimer -= dt;
+      if (this.jumpBuffer > 0) this.jumpBuffer -= dt;
+
+      const left = this.keys['KeyA'] || this.keys['ArrowLeft'];
+      const right = this.keys['KeyD'] || this.keys['ArrowRight'];
+      const dir = (right ? 1 : 0) - (left ? 1 : 0);
+
+      if (dir !== 0) {
+        p.vx = clamp(p.vx + dir * MOVE_ACCEL * dt, -MAX_SPEED, MAX_SPEED);
+        p.facing = dir;
+        if (p.onGround) p.walkPhase += dt * 13;
+      } else {
+        const drop = MOVE_DECEL * dt;
+        if (Math.abs(p.vx) <= drop) p.vx = 0;
+        else p.vx -= Math.sign(p.vx) * drop;
+      }
+
+      if (p.onGround) p.coyoteTimer = 0.11;
+      else p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+
+      if (this.jumpBuffer > 0 && p.coyoteTimer > 0) {
+        p.vy = JUMP_VEL;
+        p.onGround = false;
+        p.coyoteTimer = 0;
+        this.jumpBuffer = 0;
+        this.sfx.jump();
+        this.spawnParticles(p.x + p.w / 2, p.y + p.h, 5, '#9aa7b8', 60, 0.35);
+      }
+
+      p.vy = Math.min(p.vy + GRAVITY * dt, 920);
+
+      // Horizontal Move + Solid Wall Collision
+      p.x += p.vx * dt;
+      p.x = clamp(p.x, 8, CANVAS_WIDTH - p.w - 8);
+      for (const plat of this.level.platforms) {
+        if (!plat.solid) continue;
+        if (p.x + p.w > plat.x && p.x < plat.x + plat.w && p.y + p.h > plat.y + 4 && p.y < plat.y + plat.h - 4) {
+          if (p.vx > 0) p.x = plat.x - p.w;
+          else if (p.vx < 0) p.x = plat.x + plat.w;
+          p.vx = 0;
+        }
+      }
+
+      // Vertical Move + Platform Landing
+      const prevBottom = p.y + p.h;
+      p.y += p.vy * dt;
+      p.onGround = false;
+
+      const dropThrough = this.keys['KeyS'] || this.keys['ArrowDown'];
+
+      for (const plat of this.level.platforms) {
+        const overlapX = p.x + p.w > plat.x + 2 && p.x < plat.x + plat.w - 2;
+        if (!overlapX) continue;
+
+        if (plat.solid) {
+          if (p.vy >= 0 && prevBottom <= plat.y + 10 && p.y + p.h >= plat.y) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+          } else if (p.vy < 0 && p.y <= plat.y + plat.h && prevBottom > plat.y + plat.h) {
+            p.y = plat.y + plat.h;
+            p.vy = 0;
+          }
+        } else if (!dropThrough) {
+          if (p.vy >= 0 && prevBottom <= plat.y + 9 && p.y + p.h >= plat.y) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+          }
+        }
+      }
+
+      if (p.y < 8) {
+        p.y = 8;
+        p.vy = 0;
+      }
+
+      // Smoothly update Bolometer Aim Angle toward Mouse
+      const originX = p.x + p.w / 2;
+      const originY = p.y + 18;
+      p.aimAngle = Math.atan2(this.mouse.y - originY, this.mouse.x - originX);
+
+      // Allow holding E near a crank for continuous cranking
+      this.crankHoldCooldown = Math.max(0, this.crankHoldCooldown - dt);
+      if (this.keys['KeyE'] && this.crankHoldCooldown <= 0) {
+        const cx = p.x + p.w / 2;
+        const cy = p.y + p.h / 2;
+        for (const crank of this.level.cranks) {
+          if (Math.hypot(cx - crank.x, cy - (crank.y - 30)) < 105) {
+            this.pumpCrank(crank, 14);
+            this.crankHoldCooldown = 0.2;
+            break;
+          }
+        }
+      }
+    }
   }
 })();
