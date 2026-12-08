@@ -8,8 +8,75 @@
 </head>
 <body>
   <div id="app">
+    <!-- Top Steampunk HUD Bar -->
+    <header id="hud" aria-label="Game Status HUD">
+      <div class="hud-group">
+        <div class="hud-badge">
+          <span class="hud-label">CHAMBER</span>
+          <span class="hud-value" id="hud-level">1 / 2</span>
+        </div>
+        <div class="hud-meter-box">
+          <div class="hud-meter-head">
+            <span class="hud-label">INTEGRITY</span>
+            <span class="hud-value-sm" id="hud-health-text">100%</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill meter-health" id="hud-health-bar" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value gold" id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-badge">
+          <span class="hud-label">HEAT SOURCES</span>
+          <span class="hud-value ember" id="hud-heat">0 / 1</span>
+        </div>
+        <div class="hud-meter-box">
+          <div class="hud-meter-head">
+            <span class="hud-label">GEAR MOMENTUM</span>
+            <span class="hud-value-sm" id="hud-momentum-text">0%</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill meter-momentum" id="hud-momentum-bar" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="hud-meter-box">
+          <div class="hud-meter-head">
+            <span class="hud-label">WIND</span>
+            <span class="hud-value-sm" id="hud-wind-text">STEADY</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill meter-wind" id="hud-wind-bar" style="width: 70%"></div>
+          </div>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">RINGS</span>
+          <span class="hud-value cyan" id="hud-rings">0 / 1</span>
+        </div>
+        <div class="hud-badge hidden" id="hud-timer-box">
+          <span class="hud-label">TIMER</span>
+          <span class="hud-value timer" id="hud-timer">90s</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="hud-btn" id="btn-mute" title="Toggle Sound">SFX: ON</button>
+        <button class="hud-btn" id="btn-pause" title="Pause / Resume (P)">Pause</button>
+        <button class="hud-btn danger" id="btn-restart" title="Restart Level (R)">Restart</button>
+      </div>
+    </header>
+
+    <!-- Main Playable Canvas Stage -->
     <main id="stage-wrapper">
       <canvas id="game-canvas" width="1200" height="660"></canvas>
+
+      <!-- Feedback Toast Banner -->
+      <div id="feedback-banner" class="hidden"></div>
+
     </main>
   </div>
 
