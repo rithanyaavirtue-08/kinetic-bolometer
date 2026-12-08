@@ -1217,5 +1217,234 @@
         ctx.restore();
       }
     }
+
+    drawMechanicalLinkages(ctx) {
+      ctx.save();
+      const energized = this.crankMomentum > 2;
+      const pulseOffset = (this.timeElapsed * (this.crankMomentum * 1.1)) % 24;
+
+      const drawLink = (ax, ay, bx, by) => {
+        ctx.strokeStyle = '#2b3444';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+
+        ctx.strokeStyle = energized ? 'rgba(242, 202, 116, 0.85)' : 'rgba(123, 93, 39, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 14]);
+        ctx.lineDashOffset = -pulseOffset;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
+
+      for (const gear of this.level.gears) {
+        if (!gear.linkedTo) continue;
+        const targets = Array.isArray(gear.linkedTo) ? gear.linkedTo : [gear.linkedTo];
+        for (const tid of targets) {
+          const targetObj =
+            this.level.gears.find((g) => g.id === tid) ||
+            this.level.rings.find((r) => r.id === tid);
+          if (targetObj) drawLink(gear.x, gear.y, targetObj.x, targetObj.y);
+        }
+      }
+
+      // Draw optical fiber conduit from each Puzzle Ring to its Heat Source
+      for (const ring of this.level.rings) {
+        const heat = this.level.heatSources.find((h) => h.id === ring.targetHeatId);
+        if (!heat) continue;
+        const active = ring.locked && this.crankMomentum > 0;
+        ctx.strokeStyle = heat.discovered
+          ? 'rgba(255, 125, 44, 0.7)'
+          : active
+          ? 'rgba(68, 227, 150, 0.75)'
+          : 'rgba(120, 140, 165, 0.25)';
+        ctx.lineWidth = active || heat.discovered ? 3 : 1.5;
+        ctx.setLineDash([6, 8]);
+        ctx.beginPath();
+        ctx.moveTo(ring.x, ring.y);
+        ctx.lineTo(heat.x, heat.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    drawGearShape(ctx, x, y, r, teeth, angle, color, activeGlow) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      if (activeGlow > 0.08) {
+        ctx.shadowColor = '#f2ca74';
+        ctx.shadowBlur = 14 * activeGlow;
+      }
+
+      const outerR = r + 7;
+      const innerR = r - 3;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#3d2c10';
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a0 = (i / teeth) * Math.PI * 2;
+        const step = (Math.PI * 2) / teeth;
+        ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+        ctx.lineTo(Math.cos(a0 + step * 0.18) * outerR, Math.sin(a0 + step * 0.18) * outerR);
+        ctx.lineTo(Math.cos(a0 + step * 0.48) * outerR, Math.sin(a0 + step * 0.48) * outerR);
+        ctx.lineTo(Math.cos(a0 + step * 0.66) * innerR, Math.sin(a0 + step * 0.66) * innerR);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner cutout spokes
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#121722';
+      for (let s = 0; s < 5; s++) {
+        const sa = (s / 5) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(sa) * (r * 0.52), Math.sin(sa) * (r * 0.52), r * 0.19, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Center axle hub
+      ctx.fillStyle = '#f2ca74';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawGears(ctx) {
+      const glow = this.crankMomentum / 100;
+      for (const g of this.level.gears) {
+        this.drawGearShape(ctx, g.x, g.y, g.radius, g.teeth, g.angle, g.color, glow);
+      }
+    }
+
+    drawPlatforms(ctx) {
+      for (const plat of this.level.platforms) {
+        ctx.save();
+        if (plat.solid) {
+          const grad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
+          grad.addColorStop(0, '#2a3342');
+          grad.addColorStop(1, '#141923');
+          ctx.fillStyle = grad;
+          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+          ctx.fillStyle = '#b98938';
+          ctx.fillRect(plat.x, plat.y, plat.w, 4);
+        } else {
+          // One-way brass catwalk platform
+          ctx.fillStyle = '#242d3d';
+          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+          ctx.fillStyle = '#d4a44a';
+          ctx.fillRect(plat.x, plat.y, plat.w, 4);
+
+          // Rivets
+          ctx.fillStyle = '#f2ca74';
+          for (let rx = plat.x + 14; rx < plat.x + plat.w - 10; rx += 32) {
+            ctx.beginPath();
+            ctx.arc(rx, plat.y + 11, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.strokeStyle = '#473619';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+        ctx.restore();
+      }
+    }
+
+    drawVents(ctx) {
+      for (const v of this.level.vents) {
+        ctx.save();
+        // Brass grate base
+        ctx.fillStyle = v.state === 'ACTIVE' ? '#ff5d6c' : v.state === 'WARNING' ? '#f59e0b' : '#3a4659';
+        ctx.fillRect(v.x - v.w / 2, v.y - 8, v.w, 10);
+        ctx.strokeStyle = '#d4a44a';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(v.x - v.w / 2, v.y - 8, v.w, 10);
+
+        if (v.state === 'WARNING') {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+          ctx.fillRect(v.x - v.w / 2 + 4, v.y - v.h * 0.55, v.w - 8, v.h * 0.55);
+          ctx.font = 'bold 10px sans-serif';
+          ctx.fillStyle = '#ffd166';
+          ctx.textAlign = 'center';
+          ctx.fillText('STEAM!', v.x, v.y - 16);
+        } else if (v.state === 'ACTIVE') {
+          const plume = ctx.createLinearGradient(v.x, v.y, v.x, v.y - v.h);
+          plume.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+          plume.addColorStop(0.5, 'rgba(140, 235, 255, 0.55)');
+          plume.addColorStop(1, 'rgba(140, 235, 255, 0.0)');
+          ctx.fillStyle = plume;
+          ctx.fillRect(v.x - v.w / 2 + 2, v.y - v.h, v.w - 4, v.h);
+        }
+        ctx.restore();
+      }
+    }
+
+    drawCranks(ctx) {
+      const px = this.player.x + this.player.w / 2;
+      const py = this.player.y + this.player.h / 2;
+
+      for (const c of this.level.cranks) {
+        const cx = c.x;
+        const cy = c.y - 36;
+        const near = Math.hypot(px - cx, py - cy) < 105;
+
+        ctx.save();
+        // Pedestal
+        ctx.fillStyle = '#2d3748';
+        ctx.fillRect(cx - 14, cy, 28, 36);
+        ctx.strokeStyle = '#d4a44a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx - 14, cy, 28, 36);
+
+        // Momentum arc gauge around crank
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 38, Math.PI * 0.8, Math.PI * 2.2);
+        ctx.stroke();
+
+        if (this.crankMomentum > 0) {
+          ctx.strokeStyle = this.crankMomentum > 25 ? '#ffd166' : '#ff7d2c';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 38, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * (this.crankMomentum / 100)));
+          ctx.stroke();
+        }
+
+        // Rotating Crank Arm & Handle
+        const hx = cx + Math.cos(c.handleAngle) * 26;
+        const hy = cy + Math.sin(c.handleAngle) * 26;
+        ctx.strokeStyle = '#f2ca74';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(hx, hy);
+        ctx.stroke();
+
+        ctx.fillStyle = '#c86d3b';
+        ctx.beginPath();
+        ctx.arc(hx, hy, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Prompt Label
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillStyle = near ? '#44e396' : '#f2ca74';
+        ctx.fillText(near ? '[E] / CLICK TO CRANK' : `${c.label} (${Math.round(this.crankMomentum)}%)`, cx, cy - 48);
+        ctx.restore();
+      }
+    }
   }
 })();
