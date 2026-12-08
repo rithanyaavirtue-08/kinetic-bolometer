@@ -522,5 +522,112 @@
       this.bannerTimer = duration;
     }
 
+    spawnFloatingText(x, y, text, color = '#f2ca74') {
+      this.floatingTexts.push({ x, y, text, color, life: 1.25, maxLife: 1.25 });
+    }
+
+    spawnParticles(x, y, count, color, speed = 120, life = 0.7, upward = 0) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = speed * (0.35 + Math.random() * 0.75);
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - upward,
+          size: 2 + Math.random() * 3.5,
+          color,
+          life: life * (0.6 + Math.random() * 0.6),
+          maxLife: life
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Player Interactions (Cranks & Puzzle Rings)
+    // -------------------------------------------------------------------------
+    pumpCrank(crank, amount) {
+      const windMult = this.level.hasWindCycles
+        ? (this.windPhase === 'GUST' ? 1.32 : 0.62)
+        : 1.0;
+      const before = this.crankMomentum;
+      this.crankMomentum = clamp(this.crankMomentum + amount * windMult, 0, 100);
+      crank.handleAngle += 0.65;
+      this.sfx.crank();
+      this.spawnParticles(crank.x, crank.y - 36, 7, '#ffd166', 95, 0.45, 20);
+      if (before < 10 && this.crankMomentum >= 10) {
+        this.spawnFloatingText(crank.x, crank.y - 68, 'GEARS ENGAGED!', '#4de2f7');
+      }
+    }
+
+    tryLockRing(ring) {
+      if (ring.locked) return true;
+      if (this.crankMomentum < 5) {
+        this.spawnFloatingText(ring.x, ring.y - 58, 'NEED MOMENTUM!', '#ff7d2c');
+        return false;
+      }
+      if (ring.inSweetSpot) {
+        ring.locked = true;
+        ring.angle = ring.targetAngle;
+        this.score += 150;
+        this.sfx.lock();
+        this.spawnParticles(ring.x, ring.y, 18, '#44e396', 145, 0.75);
+        this.spawnFloatingText(ring.x, ring.y - 62, 'RING ALIGNED! +150', '#44e396');
+        this.showBanner('RING ALIGNED! AIM RADIANT SENSOR AT THE HEAT SOURCE & HOLD CLICK!', 3.2);
+        return true;
+      }
+      this.spawnFloatingText(ring.x, ring.y - 58, 'WAIT FOR GOLD ARC!', '#ffd166');
+      return false;
+    }
+
+    handleInteractPress() {
+      const px = this.player.x + this.player.w / 2;
+      const py = this.player.y + this.player.h / 2;
+
+      // Priority 1: Nearby unlocked Puzzle Ring in sweet spot
+      for (const ring of this.level.rings) {
+        const dist = Math.hypot(px - ring.x, py - ring.y);
+        if (!ring.locked && dist < 130) {
+          this.tryLockRing(ring);
+          return;
+        }
+      }
+
+      // Priority 2: Nearby Momentum Crank
+      for (const crank of this.level.cranks) {
+        const dist = Math.hypot(px - crank.x, py - (crank.y - 30));
+        if (dist < 105) {
+          this.pumpCrank(crank, 26);
+          return;
+        }
+      }
+    }
+
+    handleCanvasClick() {
+      const px = this.player.x + this.player.w / 2;
+      const py = this.player.y + this.player.h / 2;
+
+      // Check if clicking directly on an unlocked Puzzle Ring's optical core
+      for (const ring of this.level.rings) {
+        const mouseDist = Math.hypot(this.mouse.x - ring.x, this.mouse.y - ring.y);
+        if (!ring.locked && mouseDist <= ring.radius + 20) {
+          this.tryLockRing(ring);
+          return;
+        }
+      }
+
+      // Check if clicking on a Momentum Crank when reasonably close
+      for (const crank of this.level.cranks) {
+        const mouseDist = Math.hypot(this.mouse.x - crank.x, this.mouse.y - (crank.y - 32));
+        const playerDist = Math.hypot(px - crank.x, py - (crank.y - 30));
+        if (mouseDist <= 55 && playerDist <= 145) {
+          this.pumpCrank(crank, 26);
+          return;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Update Loop
   }
 })();
