@@ -801,5 +801,63 @@
         }
       }
     }
+
+    updateCranksAndGears(dt) {
+      const prevMom = this.crankMomentum;
+
+      // Momentum decay based on wind phase
+      let decay = 2.0;
+      if (this.level.hasWindCycles) {
+        decay = this.windPhase === 'LULL' ? 11.5 : 2.8;
+      }
+      if (this.crankMomentum > 0) {
+        this.crankMomentum = Math.max(0, this.crankMomentum - decay * dt);
+      }
+
+      // Rotate cranks smoothly with momentum
+      const baseOmega = (this.crankMomentum / 100) * 4.4;
+      for (const crank of this.level.cranks) {
+        crank.handleAngle += baseOmega * dt;
+      }
+
+      // Coupled gear rotation transfer
+      for (const gear of this.level.gears) {
+        gear.angularVel = baseOmega * gear.dir * gear.ratio;
+        gear.angle += gear.angularVel * dt;
+      }
+
+      // Check stall condition
+      if (prevMom > 0 && this.crankMomentum <= 0) {
+        let stalledAny = false;
+        for (const ring of this.level.rings) {
+          const heat = this.level.heatSources.find((h) => h.id === ring.targetHeatId);
+          if (ring.locked && heat && !heat.discovered) {
+            ring.locked = false;
+            stalledAny = true;
+          }
+        }
+        if (stalledAny) {
+          this.sfx.stall();
+          this.showBanner('MECHANISM STALLED! RE-CRANK & REALIGN PUZZLE RING!', 2.8);
+        }
+      }
+    }
+
+    updateRings(dt) {
+      for (const ring of this.level.rings) {
+        const gear = this.level.gears.find((g) => g.id === ring.gearId);
+        const omega = gear ? gear.angularVel * ring.speedMult : 0;
+
+        if (!ring.locked) {
+          const diff = angleDiff(ring.angle, ring.targetAngle);
+          ring.inSweetSpot = this.crankMomentum >= 5 && diff <= ring.tolerance;
+          // Gentle detent inside sweet spot so alignment is crisp and fair
+          const detent = ring.inSweetSpot ? 0.55 : 1.0;
+          ring.angle = normalizeAngle(ring.angle + omega * detent * dt);
+        } else {
+          ring.inSweetSpot = true;
+        }
+      }
+    }
   }
 })();
