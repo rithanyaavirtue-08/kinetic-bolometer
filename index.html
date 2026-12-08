@@ -102,6 +102,58 @@
         </div>
       </section>
 
+      <!-- Pause Overlay -->
+      <section id="overlay-pause" class="overlay">
+        <div class="modal-card">
+          <p class="game-tag">MECHANISM HALTED</p>
+          <h2>PAUSED</h2>
+          <p class="modal-desc">Gears and wind currents are suspended in time.</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="primary-btn">RESUME (P)</button>
+            <button id="btn-pause-restart" class="secondary-btn">RESTART LEVEL (R)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level 1 Complete Overlay -->
+      <section id="overlay-level-complete" class="overlay">
+        <div class="modal-card">
+          <p class="game-tag">CHAMBER 1 MAPPED</p>
+          <h2>TUTORIAL COMPLETE</h2>
+          <p class="modal-desc" id="level-complete-stats">
+            Heat source revealed and calibrated! Ready for the Dual Target Challenge?
+          </p>
+          <div class="modal-actions">
+            <button id="btn-next-level" class="primary-btn">ENTER CHAMBER 2</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="overlay-gameover" class="overlay">
+        <div class="modal-card danger-card">
+          <p class="game-tag">BOLOMETER FAILURE</p>
+          <h2>CHAMBER STALLED</h2>
+          <p class="modal-desc" id="gameover-reason">Integrity depleted before mapping could finish.</p>
+          <div class="modal-actions">
+            <button id="btn-gameover-restart" class="primary-btn">RESTART LEVEL (R)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final Victory Overlay -->
+      <section id="overlay-victory" class="overlay">
+        <div class="modal-card victory-card">
+          <p class="game-tag">ALL THERMAL CHAMBERS CALIBRATED</p>
+          <h2>VICTORY!</h2>
+          <p class="modal-desc" id="victory-stats">
+            Every hidden heat source has been mapped across both kinetic chambers!
+          </p>
+          <div class="modal-actions">
+            <button id="btn-play-again" class="primary-btn">PLAY AGAIN</button>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
