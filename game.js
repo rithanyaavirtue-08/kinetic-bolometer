@@ -629,5 +629,78 @@
 
     // -------------------------------------------------------------------------
     // Update Loop
+    // -------------------------------------------------------------------------
+    loop(now) {
+      const dt = Math.min((now - this.lastFrame) / 1000, 0.05);
+      this.lastFrame = now;
+
+      if (this.state === 'playing') {
+        this.update(dt, now);
+      } else {
+        // Gentle idle wind particles even on menus
+        this.updateWindParticles(dt);
+      }
+
+      this.render();
+      requestAnimationFrame((t) => this.loop(t));
+    }
+
+    update(dt, nowMs) {
+      this.timeElapsed += dt;
+
+      if (this.bannerTimer > 0) {
+        this.bannerTimer -= dt;
+        if (this.bannerTimer <= 0) this.hud.banner.classList.add('hidden');
+      }
+
+      this.updateWind(dt);
+      this.updatePlayer(dt);
+      this.updateCranksAndGears(dt);
+      this.updateRings(dt);
+      this.updateRadiantSensor(dt, nowMs);
+      this.updateVents(dt);
+      this.updateParticles(dt);
+      this.updateWindParticles(dt);
+
+      // Level 2 Countdown Timer
+      if (this.level.timerLimit !== null) {
+        this.stageTimer = Math.max(0, this.stageTimer - dt);
+        if (this.stageTimer <= 0) {
+          this.triggerGameOver('Chamber 2 timer expired before both heat sources were mapped.');
+          return;
+        }
+      }
+
+      this.updateHUD();
+    }
+
+    updateWind(dt) {
+      if (!this.level.hasWindCycles) {
+        this.windPhase = 'STEADY';
+        this.windStrength = 0.72 + Math.sin(this.timeElapsed * 0.9) * 0.06;
+        return;
+      }
+
+      // Level 2: 8.5s GUST followed by 5.5s LULL (14s cycle)
+      this.windCycleTime = (this.windCycleTime + dt) % 14;
+      const prevPhase = this.windPhase;
+      if (this.windCycleTime < 8.5) {
+        this.windPhase = 'GUST';
+        const t = this.windCycleTime / 8.5;
+        this.windStrength = 0.82 + Math.sin(t * Math.PI) * 0.18;
+      } else {
+        this.windPhase = 'LULL';
+        const t = (this.windCycleTime - 8.5) / 5.5;
+        this.windStrength = 0.24 - Math.sin(t * Math.PI) * 0.14;
+      }
+
+      if (prevPhase !== this.windPhase) {
+        if (this.windPhase === 'LULL') {
+          this.showBanner('WIND LULL! MOMENTUM DRAINING FAST – RE-CRANK SOON!', 2.8);
+        } else {
+          this.showBanner('WIND GUST SURGING! CRANK FOR RAPID MOMENTUM!', 2.4);
+        }
+      }
+    }
   }
 })();
