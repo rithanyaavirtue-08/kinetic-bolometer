@@ -284,4 +284,243 @@
       ]
     };
   }
+
+  // ---------------------------------------------------------------------------
+  // Main Game Engine
+  // ---------------------------------------------------------------------------
+  class KineticBolometerGame {
+    constructor() {
+      this.canvas = document.getElementById('game-canvas');
+      this.ctx = this.canvas.getContext('2d');
+      this.sfx = new SoundFX();
+
+      // DOM References
+      this.hud = {
+        level: document.getElementById('hud-level'),
+        healthText: document.getElementById('hud-health-text'),
+        healthBar: document.getElementById('hud-health-bar'),
+        score: document.getElementById('hud-score'),
+        heat: document.getElementById('hud-heat'),
+        momentumText: document.getElementById('hud-momentum-text'),
+        momentumBar: document.getElementById('hud-momentum-bar'),
+        windText: document.getElementById('hud-wind-text'),
+        windBar: document.getElementById('hud-wind-bar'),
+        rings: document.getElementById('hud-rings'),
+        timerBox: document.getElementById('hud-timer-box'),
+        timer: document.getElementById('hud-timer'),
+        banner: document.getElementById('feedback-banner')
+      };
+
+      this.overlays = {
+        start: document.getElementById('overlay-start'),
+        pause: document.getElementById('overlay-pause'),
+        levelComplete: document.getElementById('overlay-level-complete'),
+        gameover: document.getElementById('overlay-gameover'),
+        victory: document.getElementById('overlay-victory')
+      };
+
+      // Game State
+      this.state = 'start'; // start | playing | paused | levelComplete | gameover | victory
+      this.currentLevelNum = 1;
+      this.score = 0;
+      this.levelStartScore = 0;
+      this.level = null;
+      this.timeElapsed = 0;
+      this.stageTimer = 0;
+
+      // Kinetic & Wind Systems
+      this.crankMomentum = 0;
+      this.windStrength = 0.72;
+      this.windPhase = 'STEADY'; // STEADY | GUST | LULL
+      this.windCycleTime = 0;
+
+      // Input State
+      this.keys = {};
+      this.mouse = { x: CANVAS_WIDTH * 0.6, y: CANVAS_HEIGHT * 0.4, down: false };
+      this.jumpBuffer = 0;
+      this.bannerTimer = 0;
+      this.crankHoldCooldown = 0;
+
+      // Visual FX Arrays
+      this.particles = [];
+      this.windStreaks = [];
+      this.floatingTexts = [];
+      this.rayResult = null;
+
+      this.initWindStreaks();
+      this.bindEvents();
+      this.loadLevel(1, true);
+
+      this.lastFrame = performance.now();
+      requestAnimationFrame((t) => this.loop(t));
+    }
+
+    initWindStreaks() {
+      this.windStreaks = [];
+      for (let i = 0; i < 34; i++) {
+        this.windStreaks.push({
+          x: Math.random() * CANVAS_WIDTH,
+          y: 45 + Math.random() * (CANVAS_HEIGHT - 130),
+          len: 35 + Math.random() * 75,
+          speed: 90 + Math.random() * 140,
+          alpha: 0.08 + Math.random() * 0.2
+        });
+      }
+    }
+
+    bindEvents() {
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+          if (this.state === 'playing' || this.state === 'paused') e.preventDefault();
+        }
+        const wasDown = this.keys[code];
+        this.keys[code] = true;
+
+        if (!wasDown) {
+          if (code === 'KeyP') this.togglePause();
+          if (code === 'KeyR' && (this.state === 'playing' || this.state === 'paused' || this.state === 'gameover')) {
+            this.restartLevel();
+          }
+          if (this.state === 'playing') {
+            if (code === 'KeyW' || code === 'Space' || code === 'ArrowUp') {
+              this.jumpBuffer = 0.12;
+            }
+            if (code === 'KeyE') {
+              this.handleInteractPress();
+            }
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        this.keys[e.code] = false;
+      });
+
+      this.canvas.addEventListener('mousemove', (e) => {
+        const rect = this.canvas.getBoundingClientRect();
+        this.mouse.x = clamp(((e.clientX - rect.left) / rect.width) * CANVAS_WIDTH, 0, CANVAS_WIDTH);
+        this.mouse.y = clamp(((e.clientY - rect.top) / rect.height) * CANVAS_HEIGHT, 0, CANVAS_HEIGHT);
+      });
+
+      this.canvas.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        this.sfx.ensure();
+        const rect = this.canvas.getBoundingClientRect();
+        this.mouse.x = clamp(((e.clientX - rect.left) / rect.width) * CANVAS_WIDTH, 0, CANVAS_WIDTH);
+        this.mouse.y = clamp(((e.clientY - rect.top) / rect.height) * CANVAS_HEIGHT, 0, CANVAS_HEIGHT);
+        this.mouse.down = true;
+        if (this.state === 'playing') {
+          this.handleCanvasClick();
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) this.mouse.down = false;
+      });
+
+      // UI Buttons
+      document.getElementById('btn-start').addEventListener('click', () => {
+        this.sfx.ensure();
+        this.score = 0;
+        this.levelStartScore = 0;
+        this.loadLevel(1, true);
+        this.setState('playing');
+        this.showBanner('CHAMBER 1: ACTIVATE CRANK [E], LOCK RING & SCAN THERMAL SOURCE!', 4.2);
+      });
+
+      document.getElementById('btn-pause').addEventListener('click', () => this.togglePause());
+      document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
+      document.getElementById('btn-restart').addEventListener('click', () => this.restartLevel());
+      document.getElementById('btn-pause-restart').addEventListener('click', () => this.restartLevel());
+      document.getElementById('btn-gameover-restart').addEventListener('click', () => this.restartLevel());
+
+      document.getElementById('btn-next-level').addEventListener('click', () => {
+        this.levelStartScore = this.score;
+        this.loadLevel(2, true);
+        this.setState('playing');
+        this.showBanner('CHAMBER 2: MAP BOTH HEAT SOURCES BEFORE LULLS STALL THE RINGS!', 4.5);
+      });
+
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        this.score = 0;
+        this.levelStartScore = 0;
+        this.loadLevel(1, true);
+        this.setState('playing');
+      });
+
+      const muteBtn = document.getElementById('btn-mute');
+      muteBtn.addEventListener('click', () => {
+        this.sfx.muted = !this.sfx.muted;
+        muteBtn.textContent = this.sfx.muted ? 'SFX: OFF' : 'SFX: ON';
+      });
+    }
+
+    setState(newState) {
+      this.state = newState;
+      Object.values(this.overlays).forEach((el) => el.classList.remove('active'));
+      if (newState === 'start') this.overlays.start.classList.add('active');
+      if (newState === 'paused') this.overlays.pause.classList.add('active');
+      if (newState === 'levelComplete') this.overlays.levelComplete.classList.add('active');
+      if (newState === 'gameover') this.overlays.gameover.classList.add('active');
+      if (newState === 'victory') this.overlays.victory.classList.add('active');
+    }
+
+    togglePause() {
+      if (this.state === 'playing') {
+        this.setState('paused');
+      } else if (this.state === 'paused') {
+        this.setState('playing');
+      }
+    }
+
+    restartLevel() {
+      this.score = this.levelStartScore;
+      this.loadLevel(this.currentLevelNum, true);
+      this.setState('playing');
+      this.showBanner(`CHAMBER ${this.currentLevelNum} RESET`, 2.0);
+    }
+
+    loadLevel(num, resetScoreAnchor = false) {
+      this.currentLevelNum = num;
+      if (resetScoreAnchor) this.score = this.levelStartScore;
+      this.level = createLevelData(num);
+      this.timeElapsed = 0;
+      this.stageTimer = this.level.timerLimit || 0;
+      this.crankMomentum = 0;
+      this.windCycleTime = 0;
+      this.windStrength = num === 1 ? 0.74 : 0.9;
+      this.windPhase = num === 1 ? 'STEADY' : 'GUST';
+      this.particles = [];
+      this.floatingTexts = [];
+      this.rayResult = null;
+      this.jumpBuffer = 0;
+
+      this.player = {
+        x: this.level.playerStart.x,
+        y: this.level.playerStart.y,
+        w: 30,
+        h: 48,
+        vx: 0,
+        vy: 0,
+        onGround: false,
+        coyoteTimer: 0,
+        facing: 1,
+        aimAngle: -0.35,
+        health: 100,
+        maxHealth: 100,
+        invulnTimer: 0,
+        walkPhase: 0
+      };
+
+      this.updateHUD();
+    }
+
+    showBanner(text, duration = 2.6) {
+      this.hud.banner.textContent = text;
+      this.hud.banner.classList.remove('hidden');
+      this.bannerTimer = duration;
+    }
+
+  }
 })();
