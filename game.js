@@ -1098,5 +1098,124 @@
         this.hud.timerBox.classList.add('hidden');
       }
     }
+
+    // -------------------------------------------------------------------------
+    // Rendering
+    // -------------------------------------------------------------------------
+    render() {
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+      this.drawBackground(ctx);
+      this.drawWindStreaks(ctx);
+      this.drawWindSculptures(ctx);
+      this.drawMechanicalLinkages(ctx);
+      this.drawGears(ctx);
+      this.drawPlatforms(ctx);
+      this.drawVents(ctx);
+      this.drawCranks(ctx);
+      this.drawPuzzleRings(ctx);
+      this.drawHeatSources(ctx);
+      this.drawRadiantBeamAndAim(ctx);
+      this.drawPlayer(ctx);
+      this.drawParticlesAndText(ctx);
+      this.drawChamberGuidance(ctx);
+    }
+
+    drawBackground(ctx) {
+      // Dark metallic chamber gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+      bg.addColorStop(0, '#0c1018');
+      bg.addColorStop(0.6, '#131a26');
+      bg.addColorStop(1, '#0b0e14');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+      // Architectural arches & girders
+      ctx.strokeStyle = 'rgba(212, 164, 74, 0.08)';
+      ctx.lineWidth = 2;
+      for (let x = 150; x < CANVAS_WIDTH; x += 300) {
+        ctx.beginPath();
+        ctx.arc(x, 260, 120, Math.PI, 0);
+        ctx.lineTo(x + 120, 600);
+        ctx.moveTo(x - 120, 260);
+        ctx.lineTo(x - 120, 600);
+        ctx.stroke();
+      }
+
+      // Vertical steam pipes in background
+      ctx.fillStyle = '#18202e';
+      [60, 390, 810, 1140].forEach((px) => {
+        ctx.fillRect(px, 0, 16, CANVAS_HEIGHT);
+        ctx.fillStyle = 'rgba(242, 202, 116, 0.12)';
+        ctx.fillRect(px + 2, 0, 3, CANVAS_HEIGHT);
+        ctx.fillStyle = '#18202e';
+      });
+
+      // Subtle blueprint grid
+      ctx.strokeStyle = 'rgba(77, 226, 247, 0.03)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < CANVAS_WIDTH; gx += 60) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, CANVAS_HEIGHT);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy < CANVAS_HEIGHT; gy += 60) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(CANVAS_WIDTH, gy);
+        ctx.stroke();
+      }
+    }
+
+    drawWindStreaks(ctx) {
+      ctx.save();
+      const tint = this.windPhase === 'LULL' ? '148, 163, 184' : '94, 240, 255';
+      for (const s of this.windStreaks) {
+        const a = s.alpha * (0.4 + this.windStrength * 0.9);
+        ctx.strokeStyle = `rgba(${tint}, ${a.toFixed(3)})`;
+        ctx.lineWidth = this.windPhase === 'GUST' ? 2.2 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.quadraticCurveTo(s.x + s.len * 0.5, s.y - 5, s.x + s.len, s.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawWindSculptures(ctx) {
+      for (const sc of this.level.sculptures) {
+        ctx.save();
+        ctx.translate(sc.x, sc.y);
+        ctx.scale(sc.scale, sc.scale);
+
+        // Brass pedestal ring
+        ctx.strokeStyle = 'rgba(212, 164, 74, 0.25)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 56, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Spinning anemometer turbine blades driven by wind strength
+        const rot = this.timeElapsed * (1.2 + this.windStrength * 4.5);
+        ctx.rotate(rot);
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.strokeStyle = 'rgba(212, 164, 74, 0.35)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(52, 0);
+          ctx.stroke();
+
+          ctx.fillStyle = this.windPhase === 'LULL' ? 'rgba(148, 163, 184, 0.3)' : 'rgba(77, 226, 247, 0.35)';
+          ctx.beginPath();
+          ctx.arc(52, 0, 9, -Math.PI / 2, Math.PI / 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
   }
 })();
