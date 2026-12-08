@@ -3,6 +3,7 @@
 
   const CANVAS_WIDTH = 1200;
   const CANVAS_HEIGHT = 660;
+  const TOTAL_LEVELS = 10;
   const GRAVITY = 1450;
   const JUMP_VEL = -610;
   const MOVE_ACCEL = 2500;
@@ -121,168 +122,568 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Level Definitions
+  // Level Definitions (Chambers 1–10)
   // ---------------------------------------------------------------------------
-  function createLevelData(levelNum) {
-    if (levelNum === 1) {
-      return {
-        num: 1,
-        name: 'Chamber 1 – Tutorial Atrium',
-        timerLimit: null,
-        hasWindCycles: false,
-        playerStart: { x: 85, y: 540 },
-        platforms: [
-          { x: 0, y: 590, w: 1200, h: 70, solid: true }, // Ground
-          { x: 95, y: 495, w: 195, h: 18, solid: false }, // Step 1
-          { x: 250, y: 405, w: 230, h: 18, solid: false }, // Crank deck
-          { x: 555, y: 380, w: 265, h: 18, solid: false }, // Ring bridge
-          { x: 830, y: 495, w: 155, h: 18, solid: false }, // Right step
-          { x: 900, y: 295, w: 235, h: 18, solid: false }  // Thermal balcony
-        ],
-        cranks: [
-          { id: 'c1', x: 355, y: 405, radius: 28, handleAngle: 0, label: 'MAIN CRANK' }
-        ],
-        gears: [
-          { id: 'g0', x: 355, y: 368, radius: 28, teeth: 10, dir: 1, ratio: 1.0, angle: 0, color: '#c89238', linkedTo: 'g1' },
-          { id: 'g1', x: 472, y: 326, radius: 46, teeth: 16, dir: -1, ratio: 0.62, angle: 0.2, color: '#b87439', linkedTo: 'g2' },
-          { id: 'g2', x: 590, y: 278, radius: 34, teeth: 12, dir: 1, ratio: 0.84, angle: 0.1, color: '#d4a44a', linkedTo: 'r1' }
-        ],
-        rings: [
-          {
-            id: 'r1',
-            x: 695,
-            y: 235,
-            radius: 46,
-            gearId: 'g2',
-            speedMult: 1.15,
-            angle: 1.2,
-            targetAngle: -Math.PI / 2,
-            tolerance: 0.42,
-            locked: false,
-            inSweetSpot: false,
-            targetHeatId: 'h1',
-            label: 'PRISM RING'
-          }
-        ],
-        heatSources: [
-          {
-            id: 'h1',
-            x: 1030,
-            y: 195,
-            radius: 30,
-            ringId: 'r1',
-            scanProgress: 0,
-            discovered: false,
-            label: 'THERMAL SOURCE'
-          }
-        ],
-        vents: [
-          { x: 690, y: 590, w: 36, h: 86, cycle: 4.2, phase: 0.5 }
-        ],
-        sculptures: [
-          { x: 185, y: 225, scale: 1.0 },
-          { x: 875, y: 155, scale: 0.85 }
-        ]
-      };
-    }
-
-    // Level 2 – Dual Target Challenge
+  function makeRing(id, x, y, gearId, targetHeatId, label, opts = {}) {
     return {
-      num: 2,
-      name: 'Chamber 2 – Twin Bolometer Vault',
-      timerLimit: 95,
-      hasWindCycles: true,
-      playerStart: { x: 585, y: 545 },
-      platforms: [
-        { x: 0, y: 595, w: 1200, h: 65, solid: true }, // Ground
-        { x: 255, y: 505, w: 150, h: 18, solid: false }, // Left step
-        { x: 795, y: 505, w: 150, h: 18, solid: false }, // Right step
-        { x: 465, y: 450, w: 270, h: 18, solid: false }, // Center Crank Hub
-        { x: 70, y: 370, w: 280, h: 18, solid: false },  // West Lane 1
-        { x: 145, y: 275, w: 245, h: 18, solid: false }, // West Lane 2
-        { x: 850, y: 370, w: 280, h: 18, solid: false }, // East Lane 1
-        { x: 810, y: 275, w: 245, h: 18, solid: false }, // East Lane 2
-        // Solid thermal baffles blocking direct floor sniping
-        { x: 210, y: 95, w: 22, h: 110, solid: true },
-        { x: 968, y: 95, w: 22, h: 110, solid: true }
-      ],
-      cranks: [
-        { id: 'c1', x: 600, y: 450, radius: 30, handleAngle: 0, label: 'CENTRAL CRANK' }
-      ],
-      gears: [
-        // Central Drive Gear
-        { id: 'g0', x: 600, y: 410, radius: 34, teeth: 12, dir: 1, ratio: 1.0, angle: 0, color: '#d4a44a', linkedTo: ['gL1', 'gR1'] },
-        // West Gear Train
-        { id: 'gL1', x: 485, y: 365, radius: 42, teeth: 14, dir: -1, ratio: 0.78, angle: 0.3, color: '#b97538', linkedTo: 'gL2' },
-        { id: 'gL2', x: 375, y: 315, radius: 32, teeth: 11, dir: 1, ratio: 1.02, angle: 0.1, color: '#c89238', linkedTo: 'r1' },
-        // East Gear Train
-        { id: 'gR1', x: 715, y: 365, radius: 42, teeth: 14, dir: -1, ratio: 0.78, angle: 0.5, color: '#b97538', linkedTo: 'gR2' },
-        { id: 'gR2', x: 825, y: 315, radius: 32, teeth: 11, dir: 1, ratio: 1.02, angle: 0.2, color: '#c89238', linkedTo: 'r2' }
-      ],
-      rings: [
-        {
-          id: 'r1',
-          x: 265,
-          y: 205,
-          radius: 44,
-          gearId: 'gL2',
-          speedMult: 1.2,
-          angle: 0.9,
-          targetAngle: -Math.PI / 2,
-          tolerance: 0.40,
-          locked: false,
-          inSweetSpot: false,
-          targetHeatId: 'h1',
-          label: 'WEST RING'
-        },
-        {
-          id: 'r2',
-          x: 935,
-          y: 205,
-          radius: 44,
-          gearId: 'gR2',
-          speedMult: -1.2,
-          angle: -2.1,
-          targetAngle: -Math.PI / 2,
-          tolerance: 0.40,
-          locked: false,
-          inSweetSpot: false,
-          targetHeatId: 'h2',
-          label: 'EAST RING'
-        }
-      ],
-      heatSources: [
-        {
-          id: 'h1',
-          x: 105,
-          y: 145,
-          radius: 29,
-          ringId: 'r1',
-          scanProgress: 0,
-          discovered: false,
-          label: 'WEST HEAT SOURCE'
-        },
-        {
-          id: 'h2',
-          x: 1095,
-          y: 145,
-          radius: 29,
-          ringId: 'r2',
-          scanProgress: 0,
-          discovered: false,
-          label: 'EAST HEAT SOURCE'
-        }
-      ],
-      vents: [
-        { x: 430, y: 595, w: 34, h: 86, cycle: 3.8, phase: 0.0 },
-        { x: 736, y: 595, w: 34, h: 86, cycle: 3.8, phase: 1.9 }
-      ],
-      sculptures: [
-        { x: 600, y: 155, scale: 1.15 },
-        { x: 430, y: 175, scale: 0.72 },
-        { x: 770, y: 175, scale: 0.72 }
-      ]
+      id,
+      x,
+      y,
+      radius: opts.radius ?? 44,
+      gearId,
+      speedMult: opts.speedMult ?? 1.2,
+      angle: opts.angle ?? 0.9,
+      targetAngle: opts.targetAngle ?? -Math.PI / 2,
+      tolerance: opts.tolerance ?? 0.38,
+      locked: false,
+      inSweetSpot: false,
+      targetHeatId,
+      label
     };
+  }
+
+  function makeHeat(id, x, y, ringId, label, radius = 29) {
+    return {
+      id,
+      x,
+      y,
+      radius,
+      ringId,
+      scanProgress: 0,
+      discovered: false,
+      label
+    };
+  }
+
+  function createLevelData(levelNum) {
+    switch (levelNum) {
+      case 1:
+        return {
+          num: 1,
+          name: 'Chamber 1 – Tutorial Atrium',
+          timerLimit: null,
+          hasWindCycles: false,
+          playerStart: { x: 85, y: 540 },
+          platforms: [
+            { x: 0, y: 590, w: 1200, h: 70, solid: true },
+            { x: 95, y: 495, w: 195, h: 18, solid: false },
+            { x: 250, y: 405, w: 230, h: 18, solid: false },
+            { x: 555, y: 380, w: 265, h: 18, solid: false },
+            { x: 830, y: 495, w: 155, h: 18, solid: false },
+            { x: 900, y: 295, w: 235, h: 18, solid: false }
+          ],
+          cranks: [
+            { id: 'c1', x: 355, y: 405, radius: 28, handleAngle: 0, label: 'MAIN CRANK' }
+          ],
+          gears: [
+            { id: 'g0', x: 355, y: 368, radius: 28, teeth: 10, dir: 1, ratio: 1.0, angle: 0, color: '#c89238', linkedTo: 'g1' },
+            { id: 'g1', x: 472, y: 326, radius: 46, teeth: 16, dir: -1, ratio: 0.62, angle: 0.2, color: '#b87439', linkedTo: 'g2' },
+            { id: 'g2', x: 590, y: 278, radius: 34, teeth: 12, dir: 1, ratio: 0.84, angle: 0.1, color: '#d4a44a', linkedTo: 'r1' }
+          ],
+          rings: [
+            makeRing('r1', 695, 235, 'g2', 'h1', 'PRISM RING', { radius: 46, speedMult: 1.15, angle: 1.2, tolerance: 0.42 })
+          ],
+          heatSources: [
+            makeHeat('h1', 1030, 195, 'r1', 'THERMAL SOURCE', 30)
+          ],
+          vents: [
+            { x: 690, y: 590, w: 36, h: 86, cycle: 4.2, phase: 0.5 }
+          ],
+          sculptures: [
+            { x: 185, y: 225, scale: 1.0 },
+            { x: 875, y: 155, scale: 0.85 }
+          ]
+        };
+
+      case 2:
+        return {
+          num: 2,
+          name: 'Chamber 2 – Twin Bolometer Vault',
+          timerLimit: 95,
+          hasWindCycles: true,
+          playerStart: { x: 585, y: 545 },
+          platforms: [
+            { x: 0, y: 595, w: 1200, h: 65, solid: true },
+            { x: 255, y: 505, w: 150, h: 18, solid: false },
+            { x: 795, y: 505, w: 150, h: 18, solid: false },
+            { x: 465, y: 450, w: 270, h: 18, solid: false },
+            { x: 70, y: 370, w: 280, h: 18, solid: false },
+            { x: 145, y: 275, w: 245, h: 18, solid: false },
+            { x: 850, y: 370, w: 280, h: 18, solid: false },
+            { x: 810, y: 275, w: 245, h: 18, solid: false },
+            { x: 210, y: 95, w: 22, h: 110, solid: true },
+            { x: 968, y: 95, w: 22, h: 110, solid: true }
+          ],
+          cranks: [
+            { id: 'c1', x: 600, y: 450, radius: 30, handleAngle: 0, label: 'CENTRAL CRANK' }
+          ],
+          gears: [
+            { id: 'g0', x: 600, y: 410, radius: 34, teeth: 12, dir: 1, ratio: 1.0, angle: 0, color: '#d4a44a', linkedTo: ['gL1', 'gR1'] },
+            { id: 'gL1', x: 485, y: 365, radius: 42, teeth: 14, dir: -1, ratio: 0.78, angle: 0.3, color: '#b97538', linkedTo: 'gL2' },
+            { id: 'gL2', x: 375, y: 315, radius: 32, teeth: 11, dir: 1, ratio: 1.02, angle: 0.1, color: '#c89238', linkedTo: 'r1' },
+            { id: 'gR1', x: 715, y: 365, radius: 42, teeth: 14, dir: -1, ratio: 0.78, angle: 0.5, color: '#b97538', linkedTo: 'gR2' },
+            { id: 'gR2', x: 825, y: 315, radius: 32, teeth: 11, dir: 1, ratio: 1.02, angle: 0.2, color: '#c89238', linkedTo: 'r2' }
+          ],
+          rings: [
+            makeRing('r1', 265, 205, 'gL2', 'h1', 'WEST RING', { speedMult: 1.2, angle: 0.9, tolerance: 0.40 }),
+            makeRing('r2', 935, 205, 'gR2', 'h2', 'EAST RING', { speedMult: -1.2, angle: -2.1, tolerance: 0.40 })
+          ],
+          heatSources: [
+            makeHeat('h1', 105, 145, 'r1', 'WEST HEAT SOURCE'),
+            makeHeat('h2', 1095, 145, 'r2', 'EAST HEAT SOURCE')
+          ],
+          vents: [
+            { x: 430, y: 595, w: 34, h: 86, cycle: 3.8, phase: 0.0 },
+            { x: 736, y: 595, w: 34, h: 86, cycle: 3.8, phase: 1.9 }
+          ],
+          sculptures: [
+            { x: 600, y: 155, scale: 1.15 },
+            { x: 430, y: 175, scale: 0.72 },
+            { x: 770, y: 175, scale: 0.72 }
+          ]
+        };
+
+      case 3:
+        return {
+          num: 3,
+          name: 'Chamber 3 – Pendulum Gallery',
+          timerLimit: 95,
+          hasWindCycles: true,
+          gustDur: 8.5,
+          lullDur: 5.5,
+          playerStart: { x: 80, y: 545 },
+          platforms: [
+            { x: 0, y: 595, w: 1200, h: 65, solid: true },
+            { x: 110, y: 505, w: 165, h: 18, solid: false },
+            { x: 240, y: 415, w: 225, h: 18, solid: false },
+            { x: 495, y: 335, w: 220, h: 18, solid: false },
+            { x: 750, y: 255, w: 235, h: 18, solid: false },
+            { x: 920, y: 425, w: 190, h: 18, solid: false },
+            { x: 860, y: 510, w: 180, h: 18, solid: false },
+            { x: 588, y: 80, w: 24, h: 175, solid: true }
+          ],
+          cranks: [
+            { id: 'c1', x: 345, y: 415, radius: 28, handleAngle: 0, label: 'GALLERY CRANK' }
+          ],
+          gears: [
+            { id: 'g0', x: 345, y: 375, radius: 30, teeth: 10, dir: 1, ratio: 1.0, angle: 0, color: '#d4a44a', linkedTo: 'g1' },
+            { id: 'g1', x: 465, y: 325, radius: 42, teeth: 14, dir: -1, ratio: 0.76, angle: 0.4, color: '#b97538', linkedTo: ['g2', 'r1'] },
+            { id: 'g2', x: 585, y: 285, radius: 34, teeth: 12, dir: 1, ratio: 0.92, angle: 0.1, color: '#c89238', linkedTo: 'g3' },
+            { id: 'g3', x: 720, y: 235, radius: 38, teeth: 13, dir: -1, ratio: 0.85, angle: 0.6, color: '#d4a44a', linkedTo: 'r2' }
+          ],
+          rings: [
+            makeRing('r1', 400, 215, 'g1', 'h1', 'WEST PENDULUM', { targetAngle: Math.PI, speedMult: 1.25, angle: 0.2 }),
+            makeRing('r2', 845, 175, 'g3', 'h2', 'EAST PENDULUM', { targetAngle: 0, speedMult: -1.25, angle: 2.2 })
+          ],
+          heatSources: [
+            makeHeat('h1', 155, 165, 'r1', 'WEST ALCOVE'),
+            makeHeat('h2', 1055, 145, 'r2', 'EAST ALCOVE')
+          ],
+          vents: [
+            { x: 480, y: 595, w: 34, h: 86, cycle: 3.8, phase: 0.2 },
+            { x: 760, y: 595, w: 34, h: 86, cycle: 3.8, phase: 2.0 }
+          ],
+          sculptures: [
+            { x: 225, y: 175, scale: 0.9 },
+            { x: 960, y: 155, scale: 0.9 }
+          ]
+        };
+
+      case 4:
+        return {
+          num: 4,
+          name: 'Chamber 4 – Crosswind Foundry',
+          timerLimit: 95,
+          hasWindCycles: true,
+          gustDur: 8.0,
+          lullDur: 5.5,
+          playerStart: { x: 585, y: 545 },
+          platforms: [
+            { x: 0, y: 595, w: 1200, h: 65, solid: true },
+            { x: 190, y: 505, w: 165, h: 18, solid: false },
+            { x: 845, y: 505, w: 165, h: 18, solid: false },
+            { x: 295, y: 415, w: 185, h: 18, solid: false },
+            { x: 720, y: 415, w: 185, h: 18, solid: false },
+            { x: 460, y: 325, w: 280, h: 18, solid: false },
+            { x: 235, y: 395, w: 20, h: 145, solid: true },
+            { x: 945, y: 395, w: 20, h: 145, solid: true }
+          ],
+          cranks: [
+            { id: 'c1', x: 600, y: 325, radius: 30, handleAngle: 0, label: 'TOWER CRANK' }
+          ],
+          gears: [
+            { id: 'g0', x: 600, y: 285, radius: 34, teeth: 12, dir: 1, ratio: 1.0, angle: 0, color: '#d4a44a', linkedTo: ['gL1', 'gR1'] },
+            { id: 'gL1', x: 475, y: 255, radius: 40, teeth: 14, dir: -1, ratio: 0.82, angle: 0.2, color: '#b97538', linkedTo: 'gL2' },
+            { id: 'gL2', x: 365, y: 315, radius: 32, teeth: 11, dir: 1, ratio: 1.05, angle: 0.5, color: '#c89238', linkedTo: 'r1' },
+            { id: 'gR1', x: 725, y: 255, radius: 40, teeth: 14, dir: -1, ratio: 0.82, angle: 0.4, color: '#b97538', linkedTo: 'gR2' },
+            { id: 'gR2', x: 835, y: 315, radius: 32, teeth: 11, dir: 1, ratio: 1.05, angle: 0.7, color: '#c89238', linkedTo: 'r2' }
+          ],
+          rings: [
+            makeRing('r1', 340, 420, 'gL2', 'h1', 'WEST FOUNDRY', { targetAngle: Math.PI / 2, speedMult: 1.25, angle: -0.7 }),
+            makeRing('r2', 860, 420, 'gR2', 'h2', 'EAST FOUNDRY', { targetAngle: Math.PI / 2, speedMult: -1.25, angle: 0.8 })
+          ],
+          heatSources: [
+            makeHeat('h1', 110, 515, 'r1', 'WEST HEARTH'),
+            makeHeat('h2', 1090, 515, 'r2', 'EAST HEARTH')
+          ],
+          vents: [
+            { x: 410, y: 595, w: 34, h: 86, cycle: 3.6, phase: 0.0 },
+            { x: 600, y: 595, w: 34, h: 86, cycle: 3.6, phase: 1.2 },
+            { x: 790, y: 595, w: 34, h: 86, cycle: 3.6, phase: 2.4 }
+          ],
+          sculptures: [
+            { x: 165, y: 170, scale: 0.95 },
+            { x: 600, y: 135, scale: 1.1 },
+            { x: 1035, y: 170, scale: 0.95 }
+          ]
+        };
+
+      case 5:
+        return {
+          num: 5,
+          name: 'Chamber 5 – Triple Resonance Spire',
+          timerLimit: 115,
+          hasWindCycles: true,
+          gustDur: 8.0,
+          lullDur: 5.5,
+          playerStart: { x: 75, y: 545 },
+          platforms: [
+            { x: 0, y: 595, w: 1200, h: 65, solid: true },
+            { x: 95, y: 505, w: 215, h: 18, solid: false },
+            { x: 315, y: 420, w: 220, h: 18, solid: false },
+            { x: 550, y: 335, w: 230, h: 18, solid: false },
+            { x: 805, y: 250, w: 265, h: 18, solid: false },
+            { x: 960, y: 465, w: 170, h: 18, solid: false },
+            { x: 910, y: 80, w: 22, h: 125, solid: true }
+          ],
+          cranks: [
+            { id: 'c1', x: 205, y: 505, radius: 28, handleAngle: 0, label: 'SPIRE CRANK' }
+          ],
+          gears: [
+            { id: 'g0', x: 205, y: 465, radius: 28, teeth: 10, dir: 1, ratio: 1.0, angle: 0, color: '#d4a44a', linkedTo: 'g1' },
+            { id: 'g1', x: 320, y: 415, radius: 36, teeth: 12, dir: -1, ratio: 0.85, angle: 0.3, color: '#b97538', linkedTo: ['g2', 'r1'] },
+            { id: 'g2', x: 445, y: 365, radius: 38, teeth: 13, dir: 1, ratio: 0.82, angle: 0.1, color: '#c89238', linkedTo: 'g3' },
+            { id: 'g3', x: 575, y: 315, radius: 36, teeth: 12, dir: -1, ratio: 0.88, angle: 0.4, color: '#d4a44a', linkedTo: ['g4', 'r2'] },
+            { id: 'g4', x: 710, y: 265, radius: 34, teeth: 11, dir: 1, ratio: 0.94, angle: 0.2, color: '#b97538', linkedTo: 'g5' },
+            { id: 'g5', x: 845, y: 215, radius: 32, teeth: 11, dir: -1, ratio: 1.0, angle: 0.5, color: '#c89238', linkedTo: 'r3' }
+          ],
+          rings: [
+            makeRing('r1', 355, 290, 'g1', 'h1', 'LOWER PRISM', { speedMult: 1.15, angle: 0.4 }),
+            makeRing('r2', 665, 215, 'g3', 'h2', 'MID PRISM', { speedMult: -1.2, angle: -1.1 }),
+            makeRing('r3', 975, 165, 'g5', 'h3', 'UPPER PRISM', { targetAngle: 0, speedMult: 1.25, angle: 2.0 })
+          ],
+          heatSources: [
+            makeHeat('h1', 155, 215, 'r1', 'LOWER SOURCE'),
+            makeHeat('h2', 665, 105, 'r2', 'CROWN SOURCE'),
+            makeHeat('h3', 1090, 120, 'r3', 'APEX SOURCE')
+          ],
+          vents: [
+            { x: 440, y: 595, w: 34, h: 86, cycle: 3.8, phase: 0.0 },
+            { x: 720, y: 595, w: 34, h: 86, cycle: 3.8, phase: 1.3 },
+            { x: 920, y: 595, w: 34, h: 86, cycle: 3.8, phase: 2.6 }
+          ],
+          sculptures: [
+            { x: 165, y: 145, scale: 0.85 },
+            { x: 495, y: 150, scale: 0.9 },
+            { x: 825, y: 115, scale: 0.75 }
+          ]
+        };
+
+      case 6:
+        return {
+          num: 6,
+          name: 'Chamber 6 – Baffle Labyrinth',
+          timerLimit: 110,
+          hasWindCycles: true,
+          gustDur: 7.5,
+          lullDur: 5.5,
+          playerStart: { x: 585, y: 545 },
+          platforms: [
+            { x: 0, y: 595, w: 1200, h: 65, solid: true },
+            { x: 115, y: 505, w: 180, h: 18, solid: false },
+            { x: 905, y: 505, w: 180, h: 18, solid: false },
+            { x: 215, y: 420, w: 250, h: 18, solid: false },
+            { x: 735, y: 420, w: 250, h: 18, solid: false },
+            { x: 450, y: 345, w: 300, h: 18, solid: false },
+            { x: 110, y: 265, w: 255, h: 18, solid: false },
+            { x: 835, y: 265, w: 255, h: 18, solid: false },
+            { x: 385, y: 120, w: 22, h: 130, solid: true },
+            { x: 793, y: 120, w: 22, h: 130, solid: true }
+          ],
+          cranks: [
+            { id: 'c1', x: 270, y: 420, radius: 28, handleAngle: 0, label: 'WEST CRANK' },
+            { id: 'c2', x: 930, y: 420, radius: 28, handleAngle: 1.5, label: 'EAST CRANK' }
+          ],
+          gears: [
+            { id: 'g0', x: 270, y: 380, radius: 30, teeth: 10, dir: 1, ratio: 1.0, angle: 0, color: '#d4a44a', linkedTo: 'g1' },
+            { id: 'g1', x: 395, y: 340, radius: 38, teeth: 13, dir: -1, ratio: 0.84, angle: 0.2, color: '#b97538', linkedTo: ['g2', 'r1'] },
+            { id: 'g2', x: 525, y: 295, radius: 36, teeth: 12, dir: 1, ratio: 0.90, angle: 0.4, color: '#c89238', linkedTo: ['g3', 'r2'] },
+            { id: 'g3', x: 675, y: 295, radius: 36, teeth: 12, dir: -1, ratio: 0.90, angle: 0.1, color: '#c89238', linkedTo: 'g4' },
+            { id: 'g4', x: 805, y: 340, radius: 38, teeth: 13, dir: 1, ratio: 0.84, angle: 0.5, color: '#b97538', linkedTo: ['g5', 'r3'] },
+            { id: 'g5', x: 930, y: 380, radius: 30, teeth: 10, dir: -1, ratio: 1.0, angle: 0.3, color: '#d4a44a', linkedTo: null }
+          ],
+          rings: [
+            makeRing('r1', 245, 185, 'g1', 'h1', 'WEST LABYRINTH', { targetAngle: Math.PI, speedMult: 1.25, angle: 0.5 }),
+            makeRing('r2', 600, 210, 'g2', 'h2', 'CENTER PRISM', { targetAngle: -Math.PI / 2, speedMult: -1.25, angle: 1.1 }),
+            makeRing('r3', 955, 185, 'g4', 'h3', 'EAST LABYRINTH', { targetAngle: 0, speedMult: 1.25, angle: -2.0 })
+          ],
+          heatSources: [
+            makeHeat('h1', 105, 135, 'r1', 'WEST VAULT'),
+            makeHeat('h2', 600, 95, 'r2', 'CENTER VAULT'),
+            makeHeat('h3', 1095, 135, 'r3', 'EAST VAULT')
+          ],
+          vents: [
+            { x: 360, y: 595, w: 34, h: 86, cycle: 3.6, phase: 0.0 },
+            { x: 600, y: 595, w: 34, h: 86, cycle: 3.6, phase: 1.2 },
+            { x: 840, y: 595, w: 34, h: 86, cycle: 3.6, phase: 2.4 }
+          ],
+          sculptures: [
+            { x: 480, y: 150, scale: 0.8 },
+            { x: 720, y: 150, scale: 0.8 }
+          ]
+        };
+
+      case 7:
+        return {
+          num: 7,
+          name: 'Chamber 7 – Cyclone Conduit',
+          timerLimit: 110,
+          hasWindCycles: true,
+          gustDur: 6.5,
+          lullDur: 5.5,
+          lullDecay: 13.0,
+          playerStart: { x: 585, y: 545 },
+          platforms: [
+            { x: 0, y: 595, w: 1200, h: 65, solid: true },
+            { x: 195, y: 505, w: 190, h: 18, solid: false },
+            { x: 815, y: 505, w: 190, h: 18, solid: false },
+            { x: 455, y: 430, w: 290, h: 18, solid: false },
+            { x: 110, y: 345, w: 285, h: 18, solid: false },
+            { x: 805, y: 345, w: 285, h: 18, solid: false },
+            { x: 440, y: 265, w: 320, h: 18, solid: false },
+            { x: 410, y: 95, w: 22, h: 135, solid: true },
+            { x: 768, y: 95, w: 22, h: 135, solid: true }
+          ],
+          cranks: [
+            { id: 'c1', x: 600, y: 430, radius: 30, handleAngle: 0, label: 'CYCLONE CRANK' }
+          ],
+          gears: [
+            { id: 'g0', x: 600, y: 390, radius: 34, teeth: 12, dir: 1, ratio: 1.0, angle: 0, color: '#d4a44a', linkedTo: ['gL1', 'gR1', 'gTop'] },
+            { id: 'gL1', x: 470, y: 345, radius: 38, teeth: 13, dir: -1, ratio: 0.85, angle: 0.3, color: '#b97538', linkedTo: 'gL2' },
+            { id: 'gL2', x: 330, y: 290, radius: 32, teeth: 11, dir: 1, ratio: 1.05, angle: 0.1, color: '#c89238', linkedTo: 'r1' },
+            { id: 'gR1', x: 730, y: 345, radius: 38, teeth: 13, dir: -1, ratio: 0.85, angle: 0.5, color: '#b97538', linkedTo: 'gR2' },
+            { id: 'gR2', x: 870, y: 290, radius: 32, teeth: 11, dir: 1, ratio: 1.05, angle: 0.2, color: '#c89238', linkedTo: 'r3' },
+            { id: 'gTop', x: 600, y: 235, radius: 28, teeth: 10, dir: -1, ratio: 1.1, angle: 0.4, color: '#d4a44a', linkedTo: 'r2' }
+          ],
+          rings: [
+            makeRing('r1', 260, 225, 'gL2', 'h1', 'WEST CYCLONE', { speedMult: 1.35, tolerance: 0.36, angle: 0.6 }),
+            makeRing('r2', 600, 170, 'gTop', 'h2', 'ZENITH CYCLONE', { speedMult: -1.35, tolerance: 0.36, angle: -1.3 }),
+            makeRing('r3', 940, 225, 'gR2', 'h3', 'EAST CYCLONE', { speedMult: 1.35, tolerance: 0.36, angle: 2.1 })
+          ],
+          heatSources: [
+            makeHeat('h1', 105, 145, 'r1', 'WEST SOURCE'),
+            makeHeat('h2', 600, 82, 'r2', 'ZENITH SOURCE', 26),
+            makeHeat('h3', 1095, 145, 'r3', 'EAST SOURCE')
+          ],
+          vents: [
+            { x: 315, y: 595, w: 34, h: 86, cycle: 3.4, phase: 0.0 },
+            { x: 515, y: 595, w: 34, h: 86, cycle: 3.4, phase: 0.85 },
+            { x: 685, y: 595, w: 34, h: 86, cycle: 3.4, phase: 1.7 },
+            { x: 885, y: 595, w: 34, h: 86, cycle: 3.4, phase: 2.55 }
+          ],
+          sculptures: [
+            { x: 470, y: 155, scale: 0.85 },
+            { x: 730, y: 155, scale: 0.85 }
+          ]
+        };
+
+      case 8:
+        return {
+          num: 8,
+          name: 'Chamber 8 – Quad-Prism Vault',
+          timerLimit: 125,
+          hasWindCycles: true,
+          gustDur: 7.0,
+          lullDur: 5.5,
+          lullDecay: 12.5,
+          playerStart: { x: 585, y: 545 },
+          platforms: [
+            { x: 0, y: 595, w: 1200, h: 65, solid: true },
+            { x: 185, y: 505, w: 200, h: 18, solid: false },
+            { x: 815, y: 505, w: 200, h: 18, solid: false },
+            { x: 445, y: 435, w: 310, h: 18, solid: false },
+            { x: 85, y: 360, w: 280, h: 18, solid: false },
+            { x: 835, y: 360, w: 280, h: 18, solid: false },
+            { x: 165, y: 270, w: 285, h: 18, solid: false },
+            { x: 750, y: 270, w: 285, h: 18, solid: false },
+            { x: 215, y: 90, w: 22, h: 130, solid: true },
+            { x: 963, y: 90, w: 22, h: 130, solid: true }
+          ],
+          cranks: [
+            { id: 'c1', x: 285, y: 505, radius: 28, handleAngle: 0, label: 'WEST DYNAMO' },
+            { id: 'c2', x: 915, y: 505, radius: 28, handleAngle: 1.0, label: 'EAST DYNAMO' }
+          ],
+          gears: [
+            { id: 'gL0', x: 285, y: 465, radius: 28, teeth: 10, dir: 1, ratio: 1.0, angle: 0, color: '#d4a44a', linkedTo: 'gL1' },
+            { id: 'gL1', x: 395, y: 410, radius: 36, teeth: 12, dir: -1, ratio: 0.85, angle: 0.2, color: '#b97538', linkedTo: 'gL2' },
+            { id: 'gL2', x: 290, y: 330, radius: 32, teeth: 11, dir: 1, ratio: 0.98, angle: 0.4, color: '#c89238', linkedTo: ['gL3', 'r1'] },
+            { id: 'gL3', x: 410, y: 245, radius: 30, teeth: 10, dir: -1, ratio: 1.08, angle: 0.1, color: '#d4a44a', linkedTo: 'r2' },
+            { id: 'gR0', x: 915, y: 465, radius: 28, teeth: 10, dir: -1, ratio: 1.0, angle: 0.3, color: '#d4a44a', linkedTo: 'gR1' },
+            { id: 'gR1', x: 805, y: 410, radius: 36, teeth: 12, dir: 1, ratio: 0.85, angle: 0.5, color: '#b97538', linkedTo: 'gR2' },
+            { id: 'gR2', x: 910, y: 330, radius: 32, teeth: 11, dir: -1, ratio: 0.98, angle: 0.2, color: '#c89238', linkedTo: ['gR3', 'r4'] },
+            { id: 'gR3', x: 790, y: 245, radius: 30, teeth: 10, dir: 1, ratio: 1.08, angle: 0.6, color: '#d4a44a', linkedTo: 'r3' }
+          ],
+          rings: [
+            makeRing('r1', 175, 295, 'gL2', 'h1', 'SW PRISM', { radius: 40, targetAngle: Math.PI / 2, speedMult: 1.25, tolerance: 0.36 }),
+            makeRing('r2', 350, 175, 'gL3', 'h2', 'NW PRISM', { radius: 40, targetAngle: Math.PI, speedMult: -1.25, tolerance: 0.36 }),
+            makeRing('r3', 850, 175, 'gR3', 'h3', 'NE PRISM', { radius: 40, targetAngle: 0, speedMult: 1.25, tolerance: 0.36 }),
+            makeRing('r4', 1025, 295, 'gR2', 'h4', 'SE PRISM', { radius: 40, targetAngle: Math.PI / 2, speedMult: -1.25, tolerance: 0.36 })
+          ],
+          heatSources: [
+            makeHeat('h1', 90, 450, 'r1', 'SW THERMAL', 27),
+            makeHeat('h2', 110, 135, 'r2', 'NW THERMAL', 27),
+            makeHeat('h3', 1090, 135, 'r3', 'NE THERMAL', 27),
+            makeHeat('h4', 1110, 450, 'r4', 'SE THERMAL', 27)
+          ],
+          vents: [
+            { x: 450, y: 595, w: 34, h: 86, cycle: 3.5, phase: 0.0 },
+            { x: 750, y: 595, w: 34, h: 86, cycle: 3.5, phase: 1.75 },
+            { x: 225, y: 360, w: 30, h: 74, cycle: 4.0, phase: 0.9 },
+            { x: 975, y: 360, w: 30, h: 74, cycle: 4.0, phase: 2.9 }
+          ],
+          sculptures: [
+            { x: 600, y: 175, scale: 1.2 },
+            { x: 525, y: 325, scale: 0.7 },
+            { x: 675, y: 325, scale: 0.7 }
+          ]
+        };
+
+      case 9:
+        return {
+          num: 9,
+          name: 'Chamber 9 – Sovereign Dynamo',
+          timerLimit: 120,
+          hasWindCycles: true,
+          gustDur: 6.5,
+          lullDur: 5.5,
+          lullDecay: 13.5,
+          playerStart: { x: 585, y: 545 },
+          platforms: [
+            { x: 0, y: 595, w: 1200, h: 65, solid: true },
+            { x: 115, y: 505, w: 180, h: 18, solid: false },
+            { x: 905, y: 505, w: 180, h: 18, solid: false },
+            { x: 265, y: 420, w: 210, h: 18, solid: false },
+            { x: 725, y: 420, w: 210, h: 18, solid: false },
+            { x: 445, y: 340, w: 310, h: 18, solid: false },
+            { x: 95, y: 260, w: 260, h: 18, solid: false },
+            { x: 845, y: 260, w: 260, h: 18, solid: false },
+            { x: 385, y: 90, w: 22, h: 130, solid: true },
+            { x: 793, y: 90, w: 22, h: 130, solid: true }
+          ],
+          cranks: [
+            { id: 'c1', x: 175, y: 260, radius: 28, handleAngle: 0, label: 'SKY CRANK W' },
+            { id: 'c2', x: 1025, y: 260, radius: 28, handleAngle: 1.4, label: 'SKY CRANK E' }
+          ],
+          gears: [
+            { id: 'gL0', x: 175, y: 220, radius: 28, teeth: 10, dir: 1, ratio: 1.0, angle: 0, color: '#d4a44a', linkedTo: 'gL1' },
+            { id: 'gL1', x: 295, y: 285, radius: 36, teeth: 12, dir: -1, ratio: 0.88, angle: 0.2, color: '#b97538', linkedTo: ['gL2', 'r1'] },
+            { id: 'gL2', x: 415, y: 340, radius: 34, teeth: 11, dir: 1, ratio: 0.96, angle: 0.4, color: '#c89238', linkedTo: 'gL3' },
+            { id: 'gL3', x: 525, y: 260, radius: 30, teeth: 10, dir: -1, ratio: 1.08, angle: 0.1, color: '#d4a44a', linkedTo: 'r2' },
+            { id: 'gR0', x: 1025, y: 220, radius: 28, teeth: 10, dir: -1, ratio: 1.0, angle: 0.3, color: '#d4a44a', linkedTo: 'gR1' },
+            { id: 'gR1', x: 905, y: 285, radius: 36, teeth: 12, dir: 1, ratio: 0.88, angle: 0.5, color: '#b97538', linkedTo: ['gR2', 'r4'] },
+            { id: 'gR2', x: 785, y: 340, radius: 34, teeth: 11, dir: -1, ratio: 0.96, angle: 0.2, color: '#c89238', linkedTo: 'gR3' },
+            { id: 'gR3', x: 675, y: 260, radius: 30, teeth: 10, dir: 1, ratio: 1.08, angle: 0.6, color: '#d4a44a', linkedTo: 'r3' }
+          ],
+          rings: [
+            makeRing('r1', 215, 370, 'gL1', 'h1', 'WEST RING', { radius: 40, targetAngle: Math.PI / 2, speedMult: 1.35, tolerance: 0.34 }),
+            makeRing('r2', 495, 175, 'gL3', 'h2', 'CORE RING W', { radius: 40, speedMult: -1.35, tolerance: 0.34 }),
+            makeRing('r3', 705, 175, 'gR3', 'h3', 'CORE RING E', { radius: 40, speedMult: 1.35, tolerance: 0.34 }),
+            makeRing('r4', 985, 370, 'gR1', 'h4', 'EAST RING', { radius: 40, targetAngle: Math.PI / 2, speedMult: -1.35, tolerance: 0.34 })
+          ],
+          heatSources: [
+            makeHeat('h1', 90, 450, 'r1', 'WEST SOURCE', 27),
+            makeHeat('h2', 525, 92, 'r2', 'CROWN W', 26),
+            makeHeat('h3', 675, 92, 'r3', 'CROWN E', 26),
+            makeHeat('h4', 1110, 450, 'r4', 'EAST SOURCE', 27)
+          ],
+          vents: [
+            { x: 430, y: 595, w: 34, h: 86, cycle: 3.3, phase: 0.0 },
+            { x: 600, y: 595, w: 34, h: 86, cycle: 3.3, phase: 1.1 },
+            { x: 770, y: 595, w: 34, h: 86, cycle: 3.3, phase: 2.2 },
+            { x: 600, y: 340, w: 30, h: 74, cycle: 3.8, phase: 0.6 }
+          ],
+          sculptures: [
+            { x: 600, y: 165, scale: 0.95 },
+            { x: 300, y: 155, scale: 0.75 },
+            { x: 900, y: 155, scale: 0.75 }
+          ]
+        };
+
+      case 10:
+      default:
+        return {
+          num: 10,
+          name: 'Chamber 10 – Grand Bolometer Core',
+          timerLimit: 130,
+          hasWindCycles: true,
+          gustDur: 6.5,
+          lullDur: 5.5,
+          lullDecay: 14.0,
+          playerStart: { x: 585, y: 545 },
+          platforms: [
+            { x: 0, y: 595, w: 1200, h: 65, solid: true },
+            { x: 140, y: 505, w: 200, h: 18, solid: false },
+            { x: 860, y: 505, w: 200, h: 18, solid: false },
+            { x: 460, y: 440, w: 280, h: 18, solid: false },
+            { x: 75, y: 365, w: 290, h: 18, solid: false },
+            { x: 835, y: 365, w: 290, h: 18, solid: false },
+            { x: 435, y: 280, w: 330, h: 18, solid: false },
+            { x: 165, y: 205, w: 240, h: 18, solid: false },
+            { x: 795, y: 205, w: 240, h: 18, solid: false },
+            { x: 405, y: 75, w: 22, h: 130, solid: true },
+            { x: 773, y: 75, w: 22, h: 130, solid: true }
+          ],
+          cranks: [
+            { id: 'c1', x: 225, y: 505, radius: 28, handleAngle: 0, label: 'CORE CRANK W' },
+            { id: 'c2', x: 975, y: 505, radius: 28, handleAngle: 1.5, label: 'CORE CRANK E' }
+          ],
+          gears: [
+            { id: 'gC', x: 600, y: 385, radius: 36, teeth: 12, dir: 1, ratio: 1.0, angle: 0, color: '#f2ca74', linkedTo: ['gL1', 'gR1'] },
+            { id: 'gL0', x: 225, y: 465, radius: 28, teeth: 10, dir: 1, ratio: 1.05, angle: 0.1, color: '#d4a44a', linkedTo: 'gL1' },
+            { id: 'gL1', x: 465, y: 340, radius: 36, teeth: 12, dir: -1, ratio: 0.9, angle: 0.3, color: '#b97538', linkedTo: ['gL2', 'r2'] },
+            { id: 'gL2', x: 335, y: 295, radius: 32, teeth: 11, dir: 1, ratio: 1.0, angle: 0.2, color: '#c89238', linkedTo: 'gL3' },
+            { id: 'gL3', x: 235, y: 245, radius: 28, teeth: 10, dir: -1, ratio: 1.12, angle: 0.4, color: '#d4a44a', linkedTo: 'r1' },
+            { id: 'gR0', x: 975, y: 465, radius: 28, teeth: 10, dir: -1, ratio: 1.05, angle: 0.2, color: '#d4a44a', linkedTo: 'gR1' },
+            { id: 'gR1', x: 735, y: 340, radius: 36, teeth: 12, dir: 1, ratio: 0.9, angle: 0.5, color: '#b97538', linkedTo: ['gR2', 'r3'] },
+            { id: 'gR2', x: 865, y: 295, radius: 32, teeth: 11, dir: -1, ratio: 1.0, angle: 0.3, color: '#c89238', linkedTo: 'gR3' },
+            { id: 'gR3', x: 965, y: 245, radius: 28, teeth: 10, dir: 1, ratio: 1.12, angle: 0.6, color: '#d4a44a', linkedTo: 'r4' }
+          ],
+          rings: [
+            makeRing('r1', 195, 295, 'gL3', 'h1', 'APEX W RING', { radius: 38, targetAngle: Math.PI, speedMult: 1.4, tolerance: 0.34 }),
+            makeRing('r2', 495, 175, 'gL1', 'h2', 'CORE W RING', { radius: 40, speedMult: -1.35, tolerance: 0.34 }),
+            makeRing('r3', 705, 175, 'gR1', 'h3', 'CORE E RING', { radius: 40, speedMult: 1.35, tolerance: 0.34 }),
+            makeRing('r4', 1005, 295, 'gR3', 'h4', 'APEX E RING', { radius: 38, targetAngle: 0, speedMult: -1.4, tolerance: 0.34 })
+          ],
+          heatSources: [
+            makeHeat('h1', 92, 140, 'r1', 'APEX WEST', 26),
+            makeHeat('h2', 515, 90, 'r2', 'CORE WEST', 26),
+            makeHeat('h3', 685, 90, 'r3', 'CORE EAST', 26),
+            makeHeat('h4', 1108, 140, 'r4', 'APEX EAST', 26)
+          ],
+          vents: [
+            { x: 390, y: 595, w: 34, h: 86, cycle: 3.3, phase: 0.0 },
+            { x: 600, y: 595, w: 34, h: 86, cycle: 3.3, phase: 1.1 },
+            { x: 810, y: 595, w: 34, h: 86, cycle: 3.3, phase: 2.2 },
+            { x: 240, y: 365, w: 30, h: 74, cycle: 3.8, phase: 0.7 },
+            { x: 960, y: 365, w: 30, h: 74, cycle: 3.8, phase: 2.6 }
+          ],
+          sculptures: [
+            { x: 600, y: 155, scale: 1.05 },
+            { x: 330, y: 145, scale: 0.75 },
+            { x: 870, y: 145, scale: 0.75 }
+          ]
+        };
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -322,6 +723,8 @@
       // Game State
       this.state = 'start'; // start | playing | paused | levelComplete | gameover | victory
       this.currentLevelNum = 1;
+      this.selectedStartLevel = 1;
+      this.clearedLevels = new Set();
       this.score = 0;
       this.levelStartScore = 0;
       this.level = null;
@@ -348,11 +751,37 @@
       this.rayResult = null;
 
       this.initWindStreaks();
+      this.renderChamberPills();
       this.bindEvents();
       this.loadLevel(1, true);
 
       this.lastFrame = performance.now();
       requestAnimationFrame((t) => this.loop(t));
+    }
+
+    renderChamberPills() {
+      const container = document.getElementById('chamber-select-pills');
+      const startBtn = document.getElementById('btn-start');
+      if (!container) return;
+      container.innerHTML = '';
+      for (let i = 1; i <= TOTAL_LEVELS; i++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chamber-pill';
+        if (i === this.selectedStartLevel) btn.classList.add('selected');
+        if (this.clearedLevels.has(i)) btn.classList.add('cleared');
+        btn.textContent = `${i}`;
+        btn.title = `Chamber ${i}`;
+        btn.addEventListener('click', () => {
+          this.selectedStartLevel = i;
+          this.renderChamberPills();
+          this.loadLevel(i, true);
+        });
+        container.appendChild(btn);
+      }
+      if (startBtn) {
+        startBtn.textContent = `ENTER CHAMBER ${this.selectedStartLevel}`;
+      }
     }
 
     initWindStreaks() {
@@ -424,27 +853,41 @@
         this.sfx.ensure();
         this.score = 0;
         this.levelStartScore = 0;
-        this.loadLevel(1, true);
+        const startLvl = this.selectedStartLevel || 1;
+        this.loadLevel(startLvl, true);
         this.setState('playing');
-        this.showBanner('CHAMBER 1: ACTIVATE CRANK [E], LOCK RING & SCAN THERMAL SOURCE!', 4.2);
+        const msg = startLvl === 1
+          ? 'CHAMBER 1: ACTIVATE CRANK [E], LOCK RING & SCAN THERMAL SOURCE!'
+          : `${this.level.name.toUpperCase()} – MAP ALL ${this.level.heatSources.length} HEAT SOURCES!`;
+        this.showBanner(msg, 4.2);
       });
 
       document.getElementById('btn-pause').addEventListener('click', () => this.togglePause());
       document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
       document.getElementById('btn-restart').addEventListener('click', () => this.restartLevel());
       document.getElementById('btn-pause-restart').addEventListener('click', () => this.restartLevel());
+      document.getElementById('btn-pause-menu').addEventListener('click', () => {
+        this.renderChamberPills();
+        this.setState('start');
+      });
       document.getElementById('btn-gameover-restart').addEventListener('click', () => this.restartLevel());
 
       document.getElementById('btn-next-level').addEventListener('click', () => {
         this.levelStartScore = this.score;
-        this.loadLevel(2, true);
+        const nextLvl = Math.min(TOTAL_LEVELS, this.currentLevelNum + 1);
+        this.loadLevel(nextLvl, true);
         this.setState('playing');
-        this.showBanner('CHAMBER 2: MAP BOTH HEAT SOURCES BEFORE LULLS STALL THE RINGS!', 4.5);
+        this.showBanner(
+          `${this.level.name.toUpperCase()} – MAP ALL ${this.level.heatSources.length} HEAT SOURCES!`,
+          4.2
+        );
       });
 
       document.getElementById('btn-play-again').addEventListener('click', () => {
         this.score = 0;
         this.levelStartScore = 0;
+        this.selectedStartLevel = 1;
+        this.renderChamberPills();
         this.loadLevel(1, true);
         this.setState('playing');
       });
@@ -662,11 +1105,11 @@
       this.updateParticles(dt);
       this.updateWindParticles(dt);
 
-      // Level 2 Countdown Timer
+      // Stage Countdown Timer
       if (this.level.timerLimit !== null) {
         this.stageTimer = Math.max(0, this.stageTimer - dt);
         if (this.stageTimer <= 0) {
-          this.triggerGameOver('Chamber 2 timer expired before both heat sources were mapped.');
+          this.triggerGameOver(`Chamber ${this.currentLevelNum} timer expired before all heat sources were mapped.`);
           return;
         }
       }
@@ -681,16 +1124,18 @@
         return;
       }
 
-      // Level 2: 8.5s GUST followed by 5.5s LULL (14s cycle)
-      this.windCycleTime = (this.windCycleTime + dt) % 14;
+      const gustDur = this.level.gustDur ?? 8.5;
+      const lullDur = this.level.lullDur ?? 5.5;
+      const totalCycle = gustDur + lullDur;
+      this.windCycleTime = (this.windCycleTime + dt) % totalCycle;
       const prevPhase = this.windPhase;
-      if (this.windCycleTime < 8.5) {
+      if (this.windCycleTime < gustDur) {
         this.windPhase = 'GUST';
-        const t = this.windCycleTime / 8.5;
+        const t = this.windCycleTime / gustDur;
         this.windStrength = 0.82 + Math.sin(t * Math.PI) * 0.18;
       } else {
         this.windPhase = 'LULL';
-        const t = (this.windCycleTime - 8.5) / 5.5;
+        const t = (this.windCycleTime - gustDur) / lullDur;
         this.windStrength = 0.24 - Math.sin(t * Math.PI) * 0.14;
       }
 
@@ -808,7 +1253,7 @@
       // Momentum decay based on wind phase
       let decay = 2.0;
       if (this.level.hasWindCycles) {
-        decay = this.windPhase === 'LULL' ? 11.5 : 2.8;
+        decay = this.windPhase === 'LULL' ? (this.level.lullDecay ?? 11.5) : 2.8;
       }
       if (this.crankMomentum > 0) {
         this.crankMomentum = Math.max(0, this.crankMomentum - decay * dt);
@@ -1038,16 +1483,22 @@
       const healthBonus = this.player.health * 3;
       const timeBonus = this.level.timerLimit ? Math.round(this.stageTimer * 8) : 0;
       this.score += healthBonus + timeBonus;
+      this.clearedLevels.add(this.currentLevelNum);
       this.updateHUD();
       this.sfx.victory();
 
-      if (this.currentLevelNum === 1) {
+      if (this.currentLevelNum < TOTAL_LEVELS) {
+        const nextNum = this.currentLevelNum + 1;
+        document.getElementById('level-complete-tag').textContent = `CHAMBER ${this.currentLevelNum} OF ${TOTAL_LEVELS} MAPPED`;
+        document.getElementById('level-complete-title').textContent =
+          this.currentLevelNum === 1 ? 'TUTORIAL COMPLETE' : 'CHAMBER COMPLETE';
         document.getElementById('level-complete-stats').textContent =
-          `Chamber 1 thermal source mapped! Integrity Bonus: +${healthBonus} • Total Score: ${this.score}`;
+          `${this.level.name} calibrated! Integrity Bonus: +${healthBonus}${timeBonus ? ` • Time Bonus: +${timeBonus}` : ''} • Total Score: ${this.score}`;
+        document.getElementById('btn-next-level').textContent = `ENTER CHAMBER ${nextNum}`;
         this.setState('levelComplete');
       } else {
         document.getElementById('victory-stats').textContent =
-          `Both hidden heat sources mapped with ${Math.ceil(this.stageTimer)}s remaining! Time Bonus: +${timeBonus} • Final Score: ${this.score}`;
+          `All ${TOTAL_LEVELS} chambers calibrated with ${Math.ceil(this.stageTimer)}s remaining in Chamber 10! Time Bonus: +${timeBonus} • Final Score: ${this.score}`;
         this.setState('victory');
       }
     }
@@ -1065,7 +1516,7 @@
       const lockedCount = this.level.rings.filter((r) => r.locked).length;
       const totalRings = this.level.rings.length;
 
-      this.hud.level.textContent = `${this.currentLevelNum} / 2`;
+      this.hud.level.textContent = `${this.currentLevelNum} / ${TOTAL_LEVELS}`;
       this.hud.healthText.textContent = `${this.player.health}%`;
       this.hud.healthBar.style.width = `${this.player.health}%`;
       this.hud.healthBar.style.background =
@@ -1738,8 +2189,13 @@
     }
 
     drawChamberGuidance(ctx) {
-      // Dynamic objective line at bottom-left of canvas
+      // Dynamic objective line on the lower floor deck
       let objective = '';
+      const totalHeat = this.level.heatSources.length;
+      const totalRings = this.level.rings.length;
+      const mapped = this.level.heatSources.filter((h) => h.discovered).length;
+      const locked = this.level.rings.filter((r) => r.locked).length;
+
       if (this.currentLevelNum === 1) {
         const r1 = this.level.rings[0];
         const h1 = this.level.heatSources[0];
@@ -1750,16 +2206,12 @@
         } else if (!h1.discovered) {
           objective = 'STEP 3: Aim mouse at the Dark Thermal Alcove (top-right) & hold Left Click to reveal Heat Source!';
         }
+      } else if (this.crankMomentum < 10 && mapped < totalHeat) {
+        objective = `${this.level.name}: Crank [E] during WIND GUSTS to spin ${totalRings} Puzzle Rings!`;
+      } else if (locked < totalRings) {
+        objective = `${this.level.name}: Lock Puzzle Rings in Gold Arc (${locked}/${totalRings} locked) before Wind Lulls stall!`;
       } else {
-        const mapped = this.level.heatSources.filter((h) => h.discovered).length;
-        const locked = this.level.rings.filter((r) => r.locked).length;
-        if (this.crankMomentum < 10 && mapped < 2) {
-          objective = 'Pump Central Crank [E] during WIND GUSTS to power both West & East gear trains!';
-        } else if (locked < 2) {
-          objective = `Lock both Puzzle Rings in Gold Arc (${locked}/2 locked) before Wind Lulls stall the gears!`;
-        } else {
-          objective = `Climb split lanes & scan both Thermal Vaults with Radiant Beam (${mapped}/2 mapped)!`;
-        }
+        objective = `${this.level.name}: Position on platforms & scan Heat Sources (${mapped}/${totalHeat} mapped)!`;
       }
 
       if (!objective) return;

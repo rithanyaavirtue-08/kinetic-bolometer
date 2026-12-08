@@ -13,7 +13,7 @@
       <div class="hud-group">
         <div class="hud-badge">
           <span class="hud-label">CHAMBER</span>
-          <span class="hud-value" id="hud-level">1 / 2</span>
+          <span class="hud-value" id="hud-level">1 / 10</span>
         </div>
         <div class="hud-meter-box">
           <div class="hud-meter-head">
@@ -96,6 +96,11 @@
             <div class="control-item"><kbd>P</kbd> / <kbd>R</kbd><span>Pause / Restart Level</span></div>
           </div>
 
+          <div class="chamber-select-wrap">
+            <span class="chamber-select-label">SELECT CHAMBER (1–10):</span>
+            <div class="chamber-pills" id="chamber-select-pills"></div>
+          </div>
+
           <div class="modal-actions">
             <button id="btn-start" class="primary-btn">ENTER CHAMBER 1</button>
           </div>
@@ -111,17 +116,18 @@
           <div class="modal-actions">
             <button id="btn-resume" class="primary-btn">RESUME (P)</button>
             <button id="btn-pause-restart" class="secondary-btn">RESTART LEVEL (R)</button>
+            <button id="btn-pause-menu" class="secondary-btn">CHAMBER SELECT</button>
           </div>
         </div>
       </section>
 
-      <!-- Level 1 Complete Overlay -->
+      <!-- Level Complete Overlay -->
       <section id="overlay-level-complete" class="overlay">
         <div class="modal-card">
-          <p class="game-tag">CHAMBER 1 MAPPED</p>
-          <h2>TUTORIAL COMPLETE</h2>
+          <p class="game-tag" id="level-complete-tag">CHAMBER 1 MAPPED</p>
+          <h2 id="level-complete-title">TUTORIAL COMPLETE</h2>
           <p class="modal-desc" id="level-complete-stats">
-            Heat source revealed and calibrated! Ready for the Dual Target Challenge?
+            Heat source revealed and calibrated! Ready for the next chamber?
           </p>
           <div class="modal-actions">
             <button id="btn-next-level" class="primary-btn">ENTER CHAMBER 2</button>
@@ -147,7 +153,7 @@
           <p class="game-tag">ALL THERMAL CHAMBERS CALIBRATED</p>
           <h2>VICTORY!</h2>
           <p class="modal-desc" id="victory-stats">
-            Every hidden heat source has been mapped across both kinetic chambers!
+            Every hidden heat source has been mapped across all 10 kinetic chambers!
           </p>
           <div class="modal-actions">
             <button id="btn-play-again" class="primary-btn">PLAY AGAIN</button>
