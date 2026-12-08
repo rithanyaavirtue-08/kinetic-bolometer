@@ -1446,5 +1446,295 @@
         ctx.restore();
       }
     }
+
+    drawPuzzleRings(ctx) {
+      const px = this.player.x + this.player.w / 2;
+      const py = this.player.y + this.player.h / 2;
+
+      for (const r of this.level.rings) {
+        const near = Math.hypot(px - r.x, py - r.y) < 130;
+        ctx.save();
+        ctx.translate(r.x, r.y);
+
+        // Outer fixed brass ring
+        ctx.strokeStyle = r.locked ? '#44e396' : '#7b5d27';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(0, 0, r.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Target alignment golden arc
+        ctx.strokeStyle = r.locked ? '#44e396' : r.inSweetSpot ? '#44e396' : '#ffd166';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.arc(0, 0, r.radius + 7, r.targetAngle - r.tolerance, r.targetAngle + r.tolerance);
+        ctx.stroke();
+
+        // Fixed Target Triangle Marker
+        const tx = Math.cos(r.targetAngle) * (r.radius + 17);
+        const ty = Math.sin(r.targetAngle) * (r.radius + 17);
+        ctx.fillStyle = r.inSweetSpot || r.locked ? '#44e396' : '#ffd166';
+        ctx.beginPath();
+        ctx.arc(tx, ty, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Inner rotating ring
+        ctx.rotate(r.angle);
+        ctx.strokeStyle = this.crankMomentum > 5 || r.locked ? '#d4a44a' : '#4a5568';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r.radius - 11, 0.25, Math.PI * 2 - 0.25);
+        ctx.stroke();
+
+        // Rotating Optical Prism Aperture Pointer
+        ctx.fillStyle = r.locked ? '#44e396' : r.inSweetSpot ? '#65f2a8' : '#4de2f7';
+        ctx.beginPath();
+        ctx.moveTo(r.radius - 18, -7);
+        ctx.lineTo(r.radius + 5, 0);
+        ctx.lineTo(r.radius - 18, 7);
+        ctx.closePath();
+        ctx.fill();
+
+        // Center Prism Core
+        ctx.fillStyle = r.locked ? 'rgba(68, 227, 150, 0.25)' : 'rgba(77, 226, 247, 0.16)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = r.locked ? '#44e396' : '#4de2f7';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.restore();
+
+        // Status label
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 11px sans-serif';
+        if (r.locked) {
+          ctx.fillStyle = '#44e396';
+          ctx.fillText(`${r.label}: LOCKED`, r.x, r.y + r.radius + 20);
+        } else if (r.inSweetSpot) {
+          ctx.fillStyle = '#65f2a8';
+          ctx.fillText(near ? 'PRESS [E] OR CLICK RING!' : 'CLICK RING TO LOCK!', r.x, r.y + r.radius + 20);
+        } else {
+          ctx.fillStyle = this.crankMomentum >= 5 ? '#f2ca74' : '#94a3b8';
+          ctx.fillText(this.crankMomentum >= 5 ? `${r.label} (ROTATING)` : `${r.label} (STALLED)`, r.x, r.y + r.radius + 20);
+        }
+        ctx.restore();
+      }
+    }
+
+    drawHeatSources(ctx) {
+      for (const h of this.level.heatSources) {
+        const ring = this.level.rings.find((r) => r.id === h.ringId);
+        const ready = ring && ring.locked && this.crankMomentum > 0;
+
+        ctx.save();
+        ctx.translate(h.x, h.y);
+
+        if (h.discovered) {
+          // Blazing revealed orange heat source
+          const pulse = 1 + Math.sin(this.timeElapsed * 5) * 0.08;
+          const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, h.radius * 2.1 * pulse);
+          glow.addColorStop(0, '#fff4d2');
+          glow.addColorStop(0.35, '#ff9f43');
+          glow.addColorStop(0.7, 'rgba(255, 107, 43, 0.45)');
+          glow.addColorStop(1, 'rgba(255, 107, 43, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, h.radius * 2.1 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ff7d2c';
+          ctx.beginPath();
+          ctx.arc(0, 0, h.radius * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffeaa7';
+          ctx.beginPath();
+          ctx.arc(0, 0, h.radius * 0.36, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#ffd166';
+          ctx.fillText('MAPPED ✓', 0, h.radius + 18);
+        } else {
+          // Hidden thermal pocket
+          const shimmer = 0.12 + Math.sin(this.timeElapsed * 4) * 0.06;
+          ctx.fillStyle = `rgba(255, 125, 44, ${ready ? shimmer + 0.1 : shimmer * 0.6})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = ready ? 'rgba(255, 170, 80, 0.75)' : 'rgba(130, 150, 175, 0.32)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Scan progress ring
+          if (h.scanProgress > 0) {
+            ctx.strokeStyle = '#ff9f43';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(0, 0, h.radius + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * h.scanProgress);
+            ctx.stroke();
+          }
+
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ready ? '#ffb366' : '#7f8fa6';
+          ctx.fillText(ready ? 'AIM & HOLD CLICK' : 'HIDDEN HEAT SOURCE', 0, h.radius + 18);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    drawRadiantBeamAndAim(ctx) {
+      if (!this.rayResult) return;
+      const { ox, oy, ex, ey, active } = this.rayResult;
+
+      ctx.save();
+      if (active) {
+        // Outer glow beam
+        ctx.strokeStyle = 'rgba(77, 226, 247, 0.35)';
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Inner radiant core
+        ctx.strokeStyle = '#e6fcff';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        // Impact flare
+        ctx.fillStyle = '#4de2f7';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 6 + Math.sin(this.timeElapsed * 30) * 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Aiming direction indicator (dotted line)
+        ctx.strokeStyle = 'rgba(77, 226, 247, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 7]);
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Steampunk Aiming Reticle at Cursor
+      ctx.strokeStyle = active ? '#ffd166' : '#4de2f7';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(this.mouse.x, this.mouse.y, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(this.mouse.x - 16, this.mouse.y);
+      ctx.lineTo(this.mouse.x - 6, this.mouse.y);
+      ctx.moveTo(this.mouse.x + 6, this.mouse.y);
+      ctx.lineTo(this.mouse.x + 16, this.mouse.y);
+      ctx.moveTo(this.mouse.x, this.mouse.y - 16);
+      ctx.lineTo(this.mouse.x, this.mouse.y - 6);
+      ctx.moveTo(this.mouse.x, this.mouse.y + 6);
+      ctx.lineTo(this.mouse.x, this.mouse.y + 16);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawPlayer(ctx) {
+      const p = this.player;
+      if (p.invulnTimer > 0 && Math.floor(this.timeElapsed * 16) % 2 === 0) return;
+
+      const cx = p.x + p.w / 2;
+      const cy = p.y + p.h / 2;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Animated Legs
+      const stride = p.onGround ? Math.sin(p.walkPhase) * 6 : 4;
+      ctx.strokeStyle = '#3b2d22';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-5, 12);
+      ctx.lineTo(-5 - stride, 23);
+      ctx.moveTo(5, 12);
+      ctx.lineTo(5 + stride, 23);
+      ctx.stroke();
+
+      // Steampunk Coat Torso
+      ctx.fillStyle = '#7c4a2d';
+      ctx.strokeStyle = '#d4a44a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-11, -7, 22, 22, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Head + Brass Helmet/Goggles
+      ctx.fillStyle = '#e6c3a5';
+      ctx.beginPath();
+      ctx.arc(0, -14, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brass Goggle Band
+      ctx.fillStyle = '#b98938';
+      ctx.fillRect(-9, -20, 18, 7);
+      ctx.fillStyle = '#4de2f7';
+      ctx.beginPath();
+      ctx.arc(p.facing * 4, -16, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Aiming Bolometer Emitter Gauntlet
+      ctx.save();
+      ctx.translate(0, -6);
+      ctx.rotate(p.aimAngle);
+      ctx.fillStyle = '#d4a44a';
+      ctx.fillRect(4, -3.5, 16, 7);
+      ctx.fillStyle = this.mouse.down ? '#ffd166' : '#4de2f7';
+      ctx.beginPath();
+      ctx.arc(20, 0, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    drawParticlesAndText(ctx) {
+      for (const pt of this.particles) {
+        const alpha = clamp(pt.life / pt.maxLife, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const ft of this.floatingTexts) {
+        const alpha = clamp(ft.life / ft.maxLife, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
   }
 })();
