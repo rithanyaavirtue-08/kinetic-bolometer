@@ -1736,5 +1736,51 @@
         ctx.restore();
       }
     }
+
+    drawChamberGuidance(ctx) {
+      // Dynamic objective line at bottom-left of canvas
+      let objective = '';
+      if (this.currentLevelNum === 1) {
+        const r1 = this.level.rings[0];
+        const h1 = this.level.heatSources[0];
+        if (this.crankMomentum < 10 && !r1.locked) {
+          objective = 'STEP 1: Jump up to the Momentum Crank & press [E] (or Click) to generate gear momentum.';
+        } else if (!r1.locked) {
+          objective = 'STEP 2: Watch the coupled gear spin the Prism Ring — press [E] or Click Ring inside the Gold Arc!';
+        } else if (!h1.discovered) {
+          objective = 'STEP 3: Aim mouse at the Dark Thermal Alcove (top-right) & hold Left Click to reveal Heat Source!';
+        }
+      } else {
+        const mapped = this.level.heatSources.filter((h) => h.discovered).length;
+        const locked = this.level.rings.filter((r) => r.locked).length;
+        if (this.crankMomentum < 10 && mapped < 2) {
+          objective = 'Pump Central Crank [E] during WIND GUSTS to power both West & East gear trains!';
+        } else if (locked < 2) {
+          objective = `Lock both Puzzle Rings in Gold Arc (${locked}/2 locked) before Wind Lulls stall the gears!`;
+        } else {
+          objective = `Climb split lanes & scan both Thermal Vaults with Radiant Beam (${mapped}/2 mapped)!`;
+        }
+      }
+
+      if (!objective) return;
+      ctx.save();
+      ctx.fillStyle = 'rgba(11, 15, 22, 0.9)';
+      ctx.strokeStyle = 'rgba(212, 164, 74, 0.5)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(18, 616, 740, 30, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = '#f2ca74';
+      ctx.textAlign = 'left';
+      ctx.fillText(objective, 30, 635);
+      ctx.restore();
+    }
   }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    window.game = new KineticBolometerGame();
+  });
 })();
