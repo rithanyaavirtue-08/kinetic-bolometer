@@ -949,5 +949,114 @@
         }
       }
     }
+
+    updateVents(dt) {
+      const p = this.player;
+      for (const vent of this.level.vents) {
+        const t = (this.timeElapsed + vent.phase) % vent.cycle;
+        const warnStart = vent.cycle * 0.45;
+        const activeStart = vent.cycle * 0.72;
+
+        if (t >= activeStart) {
+          vent.state = 'ACTIVE';
+          if (Math.random() < 0.6) {
+            this.particles.push({
+              x: vent.x - 10 + Math.random() * 20,
+              y: vent.y - 8,
+              vx: (Math.random() - 0.5) * 35,
+              vy: -170 - Math.random() * 90,
+              size: 4 + Math.random() * 4,
+              color: 'rgba(215, 244, 255, 0.8)',
+              life: 0.42,
+              maxLife: 0.42
+            });
+          }
+
+          // Damage check
+          const vx1 = vent.x - vent.w / 2;
+          const vy1 = vent.y - vent.h;
+          const overlap =
+            p.x + p.w > vx1 &&
+            p.x < vx1 + vent.w &&
+            p.y + p.h > vy1 &&
+            p.y < vent.y;
+
+          if (overlap && p.invulnTimer <= 0) {
+            p.health = Math.max(0, p.health - 25);
+            p.invulnTimer = 1.25;
+            p.vy = -340;
+            p.vx = (p.x + p.w / 2 < vent.x ? -1 : 1) * 210;
+            this.sfx.damage();
+            this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 14, '#ff4d5e', 140, 0.55);
+            this.spawnFloatingText(p.x + p.w / 2, p.y - 14, '-25 INTEGRITY', '#ff4d5e');
+
+            if (p.health <= 0) {
+              this.triggerGameOver('Bolometer integrity reached zero from scalding steam.');
+              return;
+            }
+          }
+        } else if (t >= warnStart) {
+          vent.state = 'WARNING';
+        } else {
+          vent.state = 'IDLE';
+        }
+      }
+    }
+
+    updateParticles(dt) {
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) this.particles.splice(i, 1);
+      }
+
+      for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = this.floatingTexts[i];
+        ft.y -= 34 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+      }
+    }
+
+    updateWindParticles(dt) {
+      const speedFactor = 0.35 + this.windStrength * 1.45;
+      for (const s of this.windStreaks) {
+        s.x += s.speed * speedFactor * dt;
+        if (s.x > CANVAS_WIDTH + 60) {
+          s.x = -s.len - 20;
+          s.y = 45 + Math.random() * (CANVAS_HEIGHT - 130);
+        }
+      }
+    }
+
+    checkLevelWin() {
+      const allMapped = this.level.heatSources.every((h) => h.discovered);
+      if (!allMapped) return;
+
+      const healthBonus = this.player.health * 3;
+      const timeBonus = this.level.timerLimit ? Math.round(this.stageTimer * 8) : 0;
+      this.score += healthBonus + timeBonus;
+      this.updateHUD();
+      this.sfx.victory();
+
+      if (this.currentLevelNum === 1) {
+        document.getElementById('level-complete-stats').textContent =
+          `Chamber 1 thermal source mapped! Integrity Bonus: +${healthBonus} • Total Score: ${this.score}`;
+        this.setState('levelComplete');
+      } else {
+        document.getElementById('victory-stats').textContent =
+          `Both hidden heat sources mapped with ${Math.ceil(this.stageTimer)}s remaining! Time Bonus: +${timeBonus} • Final Score: ${this.score}`;
+        this.setState('victory');
+      }
+    }
+
+    triggerGameOver(reason) {
+      this.updateHUD();
+      this.sfx.stall();
+      document.getElementById('gameover-reason').textContent = reason;
+      this.setState('gameover');
+    }
   }
 })();
