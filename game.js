@@ -118,4 +118,72 @@
     if (t1 >= 0) return t1;
     if (t2 >= 0) return t2;
     return null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Level Definitions
+  // ---------------------------------------------------------------------------
+  function createLevelData(levelNum) {
+    if (levelNum === 1) {
+      return {
+        num: 1,
+        name: 'Chamber 1 – Tutorial Atrium',
+        timerLimit: null,
+        hasWindCycles: false,
+        playerStart: { x: 85, y: 540 },
+        platforms: [
+          { x: 0, y: 590, w: 1200, h: 70, solid: true }, // Ground
+          { x: 95, y: 495, w: 195, h: 18, solid: false }, // Step 1
+          { x: 250, y: 405, w: 230, h: 18, solid: false }, // Crank deck
+          { x: 555, y: 380, w: 265, h: 18, solid: false }, // Ring bridge
+          { x: 830, y: 495, w: 155, h: 18, solid: false }, // Right step
+          { x: 900, y: 295, w: 235, h: 18, solid: false }  // Thermal balcony
+        ],
+        cranks: [
+          { id: 'c1', x: 355, y: 405, radius: 28, handleAngle: 0, label: 'MAIN CRANK' }
+        ],
+        gears: [
+          { id: 'g0', x: 355, y: 368, radius: 28, teeth: 10, dir: 1, ratio: 1.0, angle: 0, color: '#c89238', linkedTo: 'g1' },
+          { id: 'g1', x: 472, y: 326, radius: 46, teeth: 16, dir: -1, ratio: 0.62, angle: 0.2, color: '#b87439', linkedTo: 'g2' },
+          { id: 'g2', x: 590, y: 278, radius: 34, teeth: 12, dir: 1, ratio: 0.84, angle: 0.1, color: '#d4a44a', linkedTo: 'r1' }
+        ],
+        rings: [
+          {
+            id: 'r1',
+            x: 695,
+            y: 235,
+            radius: 46,
+            gearId: 'g2',
+            speedMult: 1.15,
+            angle: 1.2,
+            targetAngle: -Math.PI / 2,
+            tolerance: 0.42,
+            locked: false,
+            inSweetSpot: false,
+            targetHeatId: 'h1',
+            label: 'PRISM RING'
+          }
+        ],
+        heatSources: [
+          {
+            id: 'h1',
+            x: 1030,
+            y: 195,
+            radius: 30,
+            ringId: 'r1',
+            scanProgress: 0,
+            discovered: false,
+            label: 'THERMAL SOURCE'
+          }
+        ],
+        vents: [
+          { x: 690, y: 590, w: 36, h: 86, cycle: 4.2, phase: 0.5 }
+        ],
+        sculptures: [
+          { x: 185, y: 225, scale: 1.0 },
+          { x: 875, y: 155, scale: 0.85 }
+        ]
+      };
+    }
+  }
 })();
