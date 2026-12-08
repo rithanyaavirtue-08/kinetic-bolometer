@@ -859,5 +859,95 @@
         }
       }
     }
+
+    updateRadiantSensor(dt, nowMs) {
+      const p = this.player;
+      const ox = p.x + p.w / 2 + Math.cos(p.aimAngle) * 14;
+      const oy = p.y + 18 + Math.sin(p.aimAngle) * 14;
+      const dx = Math.cos(p.aimAngle);
+      const dy = Math.sin(p.aimAngle);
+      let maxT = 1400;
+
+      // Intersect solid baffles & ground/walls
+      for (const plat of this.level.platforms) {
+        if (!plat.solid) continue;
+        const t = rayRectIntersect(ox, oy, dx, dy, plat);
+        if (t !== null && t < maxT) maxT = t;
+      }
+
+      // Check chamber outer boundary
+      const wallRects = [
+        { x: -10, y: 0, w: 10, h: CANVAS_HEIGHT },
+        { x: CANVAS_WIDTH, y: 0, w: 10, h: CANVAS_HEIGHT },
+        { x: 0, y: -10, w: CANVAS_WIDTH, h: 10 }
+      ];
+      for (const wr of wallRects) {
+        const t = rayRectIntersect(ox, oy, dx, dy, wr);
+        if (t !== null && t < maxT) maxT = t;
+      }
+
+      // Check Heat Sources along ray before obstacle hit
+      let hitHeat = null;
+      let hitHeatT = maxT;
+      for (const heat of this.level.heatSources) {
+        const t = rayCircleIntersect(ox, oy, dx, dy, heat.x, heat.y, heat.radius + 8);
+        if (t !== null && t < hitHeatT) {
+          hitHeatT = t;
+          hitHeat = heat;
+        }
+      }
+
+      const endT = hitHeat ? hitHeatT : maxT;
+      this.rayResult = {
+        ox,
+        oy,
+        ex: ox + dx * endT,
+        ey: oy + dy * endT,
+        hitHeat,
+        active: this.mouse.down
+      };
+
+      // Decay uncompleted heat scans gently when not scanning them
+      for (const heat of this.level.heatSources) {
+        if (heat.discovered) continue;
+        const beingScanned = this.mouse.down && hitHeat === heat;
+        if (!beingScanned) {
+          heat.scanProgress = Math.max(0, heat.scanProgress - dt * 0.9);
+        }
+      }
+
+      if (this.mouse.down) {
+        this.sfx.beamHum(nowMs);
+        if (Math.random() < 0.45) {
+          this.spawnParticles(this.rayResult.ex, this.rayResult.ey, 1, '#4de2f7', 55, 0.25);
+        }
+
+        if (hitHeat && !hitHeat.discovered) {
+          const ring = this.level.rings.find((r) => r.id === hitHeat.ringId);
+          const ringReady = ring && ring.locked && this.crankMomentum > 0;
+
+          if (ringReady) {
+            hitHeat.scanProgress = Math.min(1, hitHeat.scanProgress + dt * 1.4);
+            this.spawnParticles(hitHeat.x, hitHeat.y, 2, '#ff9f43', 85, 0.35);
+
+            if (hitHeat.scanProgress >= 1) {
+              hitHeat.discovered = true;
+              this.score += 500;
+              this.sfx.discover();
+              this.spawnParticles(hitHeat.x, hitHeat.y, 34, '#ff7d2c', 210, 0.95);
+              this.spawnParticles(hitHeat.x, hitHeat.y, 18, '#ffd166', 140, 0.8);
+              this.spawnFloatingText(hitHeat.x, hitHeat.y - 46, 'HEAT SOURCE MAPPED! +500', '#ff9f43');
+              this.checkLevelWin();
+            }
+          } else {
+            hitHeat.scanProgress = 0;
+            if (Math.random() < 0.08) {
+              const msg = !ring || !ring.locked ? 'ALIGN RING FIRST!' : 'NEED CRANK MOMENTUM!';
+              this.spawnFloatingText(hitHeat.x, hitHeat.y - 42, msg, '#4de2f7');
+            }
+          }
+        }
+      }
+    }
   }
 })();
